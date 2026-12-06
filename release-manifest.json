@@ -1,0 +1,44 @@
+{
+  "addon": "ElvUI_InspectData",
+  "repository": "mortoize/InspectData-WOTLK",
+  "version": "0.4.10-RC2",
+  "previous_version": "0.4.10-RC1",
+  "roots": [
+    "ElvUI_InspectData"
+  ],
+  "main_toc": "ElvUI_InspectData/ElvUI_InspectData.toc",
+  "version_field": "Version",
+  "license_payload": "ElvUI_InspectData/LICENSE",
+  "asset_name": "InspectData-WOTLK-{version}.zip",
+  "files": {
+    "ElvUI_InspectData/API.txt": "Source/ElvUI_InspectData/API.txt",
+    "ElvUI_InspectData/Core.lua": "Source/ElvUI_InspectData/Core.lua",
+    "ElvUI_InspectData/ElvUI_InspectData.toc": "Source/ElvUI_InspectData/ElvUI_InspectData.toc",
+    "ElvUI_InspectData/HelpLocale.lua": "Source/ElvUI_InspectData/HelpLocale.lua",
+    "ElvUI_InspectData/HelpWindow.lua": "Source/ElvUI_InspectData/HelpWindow.lua",
+    "ElvUI_InspectData/LICENSE": "LICENSE",
+    "ElvUI_InspectData/Options.lua": "Source/ElvUI_InspectData/Options.lua",
+    "ElvUI_InspectData/PERFORMANCE_RELEASE_HU.txt": "Source/ElvUI_InspectData/PERFORMANCE_RELEASE_HU.txt",
+    "ElvUI_InspectData/README_COOP.md": "Source/ElvUI_InspectData/README_COOP.md",
+    "ElvUI_InspectData/REPORTED-PROFILES.md": "Source/ElvUI_InspectData/REPORTED-PROFILES.md",
+    "ElvUI_InspectData/Reports.lua": "Source/ElvUI_InspectData/Reports.lua",
+    "ElvUI_InspectData/THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+  },
+  "tests": [
+    [
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "Development",
+      "-p",
+      "test_publication.py"
+    ],
+    [
+      "Development/test_self_refresh.py"
+    ]
+  ],
+  "ci_dependencies": [],
+  "dependency_addons": [],
+  "release_notes": "Publication packaging release: documented source, explicit installer manifest, component notices, portable regression checks and automatic prereleases. Existing gameplay behavior and saved-data ownership are preserved."
+}

@@ -1,0 +1,5 @@
+ElvUI_InspectData 0.4.10-RC1 – 2026-12-06
+
+Saját gear/talent dirty tartományok 0,1 s fix ablakban összevonva. Gear esetén a validált, azonos buildű talent újrahasználható; talent esetén az azonos buildű gear újrahasználható. Build-/azonosságváltás teljes olvasást kér. Hiányos natív adat nem publikál vegyes snapshotot; legfeljebb 3 helyi újrapróbálkozás, további esemény újra ébreszt. Közös natív inspect-sor, API3 és GS/GLS tulajdon változatlan.
+
+Csak forrás és javítócsomag. Nincs élő telepítés vagy külső WTF-írás. Offline Lua5.1/widget ellenőrzés; natív Dalaran/ICC/egér/kurzor elfogadás külön szükséges. Teljes kliensrestart az új TOC-modulokhoz.

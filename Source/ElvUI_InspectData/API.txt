@@ -1,0 +1,168 @@
+0.4.8-RC1: API version 3 and metricPipelineVersion 1 remain compatible.
+I:ComputationFingerprint(record) returns a calculation input key without the
+observation timestamp or profession reporter label. It distinguishes a missing
+profession report from known base skills. Providers must still bind published
+metrics to the full I:Fingerprint(record); this helper does not weaken snapshot
+validation or specify any score formula. Own solo profession/transient metrics
+survive group teardown. Runtime/native U/C/M semantics remain unchanged.
+
+0.4.7-beta1 — separate compact reported-profile API. See REPORTED-PROFILES.md; test reports remain in the development repository. Earlier API and native U/C/M semantics remain unchanged.
+
+Mortoize's InspectData 0.4.4-RC2
+Original WoW 3.3.5a / Warmane Icecrown / ElvUI
+
+PURPOSE
+UI-free shared inspection service. One queue, one native NotifyInspect owner,
+one current-group snapshot per member, one packed persistent guild archive.
+No item database, scoring formula, gem/enchant plan, tooltip text or loot history.
+Consumers may attach a compact scalar result to its immutable input snapshot.
+No dependencies on GearLens, GRM, RaidComp, Merfin or a scoring addon.
+The ElvUI configuration controls automatic party/raid, guild target and
+guild mouseover capture. It also exposes stored-data statistics and purge. There is no separate roster or scanner window.
+
+PUBLIC API v3 (v1/v2 queries remain compatible)
+local I = ElvUI[1].InspectData
+-- Also available as ElvUI[1]:GetModule("InspectData") in ElvUI.
+I:Initialize()                           -- idempotent; normally initialized by ElvUI
+local record, state = I:GetCharacter(key)
+local results = I:GetCharacters({key1, key2})
+local group = I:GetGroup()               -- nil outside a party/raid
+local queued = I:Request(key, foreground)
+local rank = I:TalentRank(record, tab, tier, column)
+I:RegisterCallback(owner, callback)
+I:UnregisterCallback(owner)
+local records, payloadBytes = I:ArchiveInfo() -- gear + profession report payload
+local skills, source, reportedAt = I:GetProfessions(key)
+local stored = I:SetProfessions(key, skills, source, guildMember)
+local fingerprint = I:Fingerprint(record)
+local metric, state = I:GetMetric(key, provider)
+local stored = I:SetMetric(key, provider, result)
+local stats = I:StorageStats() -- characters, professions, metrics, bytes
+I:PurgeStorage()              -- persistent archive only; emits PURGED
+I:WatchUnit(owner, unit) -- unit=nil releases this owner's visible-unit lease
+
+key: an addressable unit token, GUID, or known character name.
+Request resolves only addressable characters. It accepts current group members
+and guild members. foreground=true additionally permits the explicit character
+being inspected by the consumer UI; native/manual inspection has priority.
+Repeated requests for the same GUID use one queue entry, not extra scans.
+Automatic capture covers party/raid and guild targets/mouseovers. WatchUnit
+additionally permits one currently displayed non-guild character. It never
+enumerates nearby strangers or automatically inspects the whole guild roster.
+
+STATES
+U: a successfully validated snapshot read in this session.
+C: a previously archived snapshot; its timestamp is retained, never refreshed
+   merely by reading the cache. Every new group queues a fresh scan.
+M: no complete validated gear/active-talent snapshot. GetCharacter returns nil.
+U is a snapshot at stamp, not a live promise that the gear has not changed.
+
+RECORD (READ-ONLY SHARED SNAPSHOT)
+guid, name, class (native token), level, race (native token), faction (native)
+stamp (time()), state, revision (present for live reads)
+equipment[slot] = compact item string, including enchant and gem effect fields
+gems[slot][index] = resolved gem item ID, if available from GetItemGem
+activeGroup = 1 or 2, specIndex = 0..3, points[1..3], pointsText
+ranks = compact active-build nonzero talent ranks by tab/tier/column
+gearComplete, talentsComplete
+Inactive build, glyphs, hidden buffs and exact combat ratings are not supplied.
+Profession reports use GetProfessions separately so raw gear snapshots remain
+immutable and their inspect timestamp/state never changes after a report.
+The service reads every active-build talent and verifies rank sums against
+all three native tree totals. Zero allocated points is known data, specIndex=0.
+
+DERIVED METRICS / v3
+provider is a stable identifier, e.g. "GearLensScore" (maximum 32 characters).
+result: {value=integer 0..100000000, profile="MM", version=positive integer,
+         snapshot=I:Fingerprint(record), signature="consumer input identity",
+         partial=false}
+profile is opaque to this service. signature is at most 160 characters and
+may add consumer inputs to the raw snapshot identity. Snapshot fingerprint
+includes all packed gear/talent metadata, its original stamp and profession
+report. SetMetric rejects a result for a replaced snapshot. GetMetric hides
+results whose underlying snapshot changed; consumer verifies version/signature.
+Returned result also has stamp (original inspect time) and computedAt.
+Computing/reading a metric never changes U/C/M or the raw snapshot timestamp.
+No metric fields are added to the shared immutable record itself.
+Guild results are one packed string per GUID/provider in the same DB; guest
+results are temporary for the current group or foreground/visible character.
+The service does not calculate results, inspect an entire guild or retain
+consumer loadouts/contexts. A provider version change requires recalculation.
+
+VISIBLE-UNIT LEASE / v3
+WatchUnit supports one visible tooltip owner, with manual inspect priority.
+Only that explicit player can be read, subject to CanInspect/combat/throttling.
+A successful current-group scan is reused. A fresh visible-unit read (<60 s)
+is reused during that view; an old/missing snapshot is queued with retry.
+Switch/release drops unrelated temporary data and metrics. Old GUID replies
+cannot fill the replacement unit. Release on tooltip hide or content change.
+This is not nearby-player enumeration or a second independent inspect queue.
+
+PROFESSION REPORTS
+The native foreign inspect does not report professions. A provider can submit
+a complete known profession/rank map through SetProfessions. GRM can report
+the logged-in character's known professions.
+Example: I:SetProfessions("target", {[755]=450, [202]=450}, "GRM")
+Native skill-line IDs: 164 Blacksmithing, 165 Leatherworking, 171 Alchemy,
+182 Herbalism, 186 Mining, 197 Tailoring, 202 Engineering, 333 Enchanting,
+393 Skinning, 755 Jewelcrafting, 773 Inscription. Ranks: integer 0..450.
+SetProfessions REPLACES the full reported map. {} explicitly reports no perks;
+missing entries/zero ranks do not grant benefits. Do not invent a rank when
+only the profession name is known. Source is a short provider name.
+GetProfessions returns a fresh small map plus provider source / report time.
+No report returns nil. The report is separate from gear/talent state U/C/M.
+For an offline guild member not yet known to this service, use the character's
+GUID and guildMember=true. This explicit flag is the trusted provider's assertion
+of membership. Current unit/group/archive characters resolve normally.
+Guild reports are a packed string per character in the same SavedVariables DB.
+Reports for non-guild group/foreground characters are session-only and cleared
+when the group ends. No provider report is inferred from the player's professions.
+GearLens defaults to ordinary perks in the absence of a report; unambiguous
+existing private enhancements may supply temporary lower-bound evidence.
+Reported ranks override such evidence, including enhancements left from a
+former profession. Equipment inference never becomes a confirmed provider fact.
+
+GROUP (READ-ONLY)
+group.order = current GUIDs, including the player exactly once
+group.members[guid] = {guid, name, unit, self, state, done, data=record or nil}
+group.revision changes when a member is first completed or the roster changes.
+The first successful foreign snapshot is frozen for that group session.
+There is no continuous equipment polling. New members are automatically queued.
+Leaving the group drops its snapshots, temporary guests and pending group work.
+One foreground non-group snapshot may be retained while inspecting it.
+
+CALLBACKS
+callback(owner, event, guid)
+UPDATE: a new validated record; query GetCharacter(guid) to obtain it.
+ROSTER: current group membership changed; query GetGroup().
+PROFESSIONS: a provider report changed; query GetProfessions(guid).
+INSPECT_CLOSED: foreground native inspector closed.
+PURGED: saved guild gear/talents, profession reports and metrics were cleared.
+        Live current-group snapshots are retained. Consumers invalidate derived
+        views without immediately re-populating storage from this callback.
+Subscribe once, unsubscribe when a consumer stops needing notifications.
+Callbacks must be short. Do not mutate shared records or group tables.
+If a consumer needs mutable state, it must copy only what it will modify.
+
+MEMORY / STORAGE
+Only current party/raid and one foreground character remain decoded. A cache
+lookup outside this set decodes and returns one record without retaining it.
+All persistent guild members are one packed string each, indexed by GUID.
+There is no 100-member, 256-KiB or age eviction. Storage grows with known guild
+members. Data is saved only for a character whose guild matches the player's.
+SavedVariables ElvUI_InspectDataDB is owned only by this service. Consumers must
+not create their own persistent copies of its records. GearLens does not.
+The WoW client loads SavedVariables into RAM and writes them on logout/reload;
+an addon cannot make a purely disk-resident, arbitrarily paged database.
+No forced garbage collection. Work is throttled and sleeps when complete.
+
+INSTALLATION
+Place ElvUI_InspectData alongside ElvUI in Interface/AddOns and restart WoW.
+The service has no roster or scanner window. /ec -> Mortoize's InspectData
+contains the automatic party/raid, guild-target and guild-mouseover switches,
+stored payload statistics and purge. Payload bytes measure packed data.
+The total RAM usage and on-disk SavedVariables size can differ.
+Open the separate English/Hungarian user guide with /inspectdatahelp.
+InspectData is packaged separately from GearLens.
+
+0.4.6-RC1 additive API: I:ClearMetric(key, provider) removes only that provider from current temporary and guild metric storage. Returns whether anything changed. Validates provider and character. Emits METRIC only when changed and outside the producer phase. Does not delete GRM history or other providers.
