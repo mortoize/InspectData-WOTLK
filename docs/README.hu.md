@@ -1,6 +1,6 @@
 # InspectData-WOTLK
 
-> A `0.4.11-RC4` verzió dokumentációja (RC előkiadás).
+> A `0.4.11-RC5` verzió dokumentációja (RC előkiadás).
 
 Shared, bounded character observation service and the ecosystem inspect queue.
 

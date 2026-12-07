@@ -1,6 +1,6 @@
 # ElvUI_InspectData — Français
 
-> Documentation de la version `0.4.11-RC4` (préversion RC).
+> Documentation de la version `0.4.11-RC5` (préversion RC).
 
 - [Installation et mises à jour](installation.md)
 - [Objet et première utilisation](start.md)
