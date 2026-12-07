@@ -1,6 +1,6 @@
 # ElvUI_InspectData — Français
 
-> Documentation de la version de développement locale `0.4.11-RC3`. Le programme publié reste `0.4.10-RC2` ; les nouvelles fonctions de langue et d’aide décrites ici ne sont pas encore incluses dans ce téléchargement.
+> Documentation de la version `0.4.11-RC4` (préversion RC).
 
 - [Installation et mises à jour](installation.md)
 - [Objet et première utilisation](start.md)

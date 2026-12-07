@@ -1,6 +1,6 @@
 # ElvUI_InspectData — English
 
-> Documentation for local development candidate `0.4.11-RC3`. The published installer remains `0.4.10-RC2`; newer language/help features described here are not yet in that download.
+> Documentation for version `0.4.11-RC4` (RC prerelease).
 
 - [Installation and updates](installation.md)
 - [Purpose and first use](start.md)

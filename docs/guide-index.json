@@ -1,0 +1,53 @@
+{
+  "addon": "ElvUI_InspectData",
+  "locales": [
+    "enUS",
+    "huHU",
+    "deDE",
+    "frFR",
+    "esES",
+    "esMX",
+    "ruRU",
+    "koKR",
+    "zhCN",
+    "zhTW"
+  ],
+  "chapters": [
+    {
+      "id": "installation"
+    },
+    {
+      "id": "start"
+    },
+    {
+      "id": "sources"
+    },
+    {
+      "id": "queue"
+    },
+    {
+      "id": "records"
+    },
+    {
+      "id": "lifetime"
+    },
+    {
+      "id": "profession"
+    },
+    {
+      "id": "metrics"
+    },
+    {
+      "id": "storage"
+    },
+    {
+      "id": "api"
+    },
+    {
+      "id": "trouble"
+    },
+    {
+      "id": "localization"
+    }
+  ]
+}

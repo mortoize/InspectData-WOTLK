@@ -1,3 +1,4 @@
+local function __m(value) local L=_G["ElvUI_InspectData_DocumentationLocale"];return L and L:Source(value)or value end
 local E=ElvUI and ElvUI[1]
 if not E then return end
 local I=E.InspectData
@@ -39,19 +40,19 @@ end
 function I:InsertOptions()
     if not E.Options or not E.Options.args or E.Options.args.inspectData then return end
     E.Options.args.inspectData={type="group",name=self.displayName,order=97,args={
-        capture={type="group",name="Automatikus inspect",order=0,inline=true,args={
-            group=autoCapture("group","Party és raid tagok",1),
-            target=autoCapture("target","Guildtag kijelölésekor",2),
-            mouseover=autoCapture("mouseover","Guildtag egér alá kerülésekor",3),
+        capture={type="group",name=function() return __m("Automatikus inspect") end,order=0,inline=true,args={
+            group=autoCapture("group",__m("Party és raid tagok"),1),
+            target=autoCapture("target",__m("Guildtag kijelölésekor"),2),
+            mouseover=autoCapture("mouseover",__m("Guildtag egér alá kerülésekor"),3),
         }},
         statistics={type="description",order=1,fontSize="medium",name=function()
             local s=I:StorageStats()
             return I.L("Mentett guildkarakterek: ")..s.characters.."\n"..I.L("Szakmaadatok: ")..s.professions..
                 "\n"..I.L("Mentett pontszámok: ")..s.metrics.." (GS: "..s.gearScore..", GLS: "..s.gearLensScore..")\n"..I.L("Tömör adatok: ")..string.format("%.1f KiB",s.bytes/1024)
         end},
-        help={type="description",order=2,name="A tartós tár statisztikája. A méret a tömör adatoké, nem a teljes RAM-használat. A party/raid és az aktuális inspect átmeneti pillanatképei nem részei ennek a mentésnek."},
-        purge={type="execute",order=3,name="Mentett adatok törlése",width="double",
-            desc="Törli a mentett guild gear/talent adatokat, szakmákat és pontszámokat. Az aktuális csoport pillanatképei megmaradnak; új beolvasásból ismét készülhet mentés.",
+        help={type="description",order=2,name=function() return __m("A tartós tár statisztikája. A méret a tömör adatoké, nem a teljes RAM-használat. A party/raid és az aktuális inspect átmeneti pillanatképei nem részei ennek a mentésnek.") end},
+        purge={type="execute",order=3,name=function() return __m("Mentett adatok törlése") end,width="double",
+            desc=function() return __m("Törli a mentett guild gear/talent adatokat, szakmákat és pontszámokat. Az aktuális csoport pillanatképei megmaradnak; új beolvasásból ismét készülhet mentés.") end,
             func=function() I:PurgeStorage() end},
     }}
     E.Options.args.inspectData.args.offlineHelp = I.BuildHelpOptions()
