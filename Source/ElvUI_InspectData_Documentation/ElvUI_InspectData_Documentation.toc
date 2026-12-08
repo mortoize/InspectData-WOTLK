@@ -1,0 +1,6 @@
+## Interface: 30300
+## Title: ElvUI_InspectData - Documentation
+## Version: 0.4.11-RC6
+## Dependencies: ElvUI_InspectData
+## LoadOnDemand: 1
+GuideData.lua

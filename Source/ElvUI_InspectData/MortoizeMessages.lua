@@ -1,6 +1,11 @@
 -- Generated from docs/messages.json; run Development/localization.py.
 local L=_G["ElvUI_InspectData_DocumentationLocale"]
-L.catalogs["enUS"]={
+local factories={}
+setmetatable(L.catalogs,{__index=function(t,code)
+ local build=factories[code];if not build then return end
+ local value=build();factories[code]=nil;rawset(t,code,value);return value
+end})
+factories["enUS"]=function()return {
  ["AUTOMATIKUS_INSPECT_9942C086"]="Automatikus inspect",
  ["CLEAR_SAVED_DATA_9B6BAEF9"]="Clear saved data",
  ["CLEAR_SAVED_GUILD_GEAR_TALENTS_PROFESSIONS_AND_SCORE_EB0C7880"]="Clear saved guild gear, talents, professions and scores. Current group snapshots remain available.",
@@ -28,8 +33,8 @@ L.catalogs["enUS"]={
  ["SEARCH_TOPICS_33E3BFAD"]="Search topics",
  ["SIZE_OF_PACKED_SAVED_RECORDS_TEMPORARY_PARTY_RAID_AN_086E2B6C"]="Size of packed saved records. Temporary party, raid and current inspect snapshots are stored separately.",
  ["SZAKMAADATOK_20AA9A80"]="Szakmaadatok: ",
-}
-L.catalogs["huHU"]={
+} end
+factories["huHU"]=function()return {
  ["AUTOMATIKUS_INSPECT_9942C086"]="Automatikus ellenőrzés",
  ["CLEAR_SAVED_DATA_9B6BAEF9"]="Mentett adatok törlése",
  ["CLEAR_SAVED_GUILD_GEAR_TALENTS_PROFESSIONS_AND_SCORE_EB0C7880"]="Törli a mentett guild gear/talent adatokat, szakmákat és pontszámokat. Az aktuális csoport pillanatképei megmaradnak; új beolvasásból ismét készülhet mentés.",
@@ -57,8 +62,8 @@ L.catalogs["huHU"]={
  ["SEARCH_TOPICS_33E3BFAD"]="Témák keresése",
  ["SIZE_OF_PACKED_SAVED_RECORDS_TEMPORARY_PARTY_RAID_AN_086E2B6C"]="A tartós tár statisztikája. A méret a tömör adatoké, nem a teljes RAM-használat. A party/raid és az aktuális inspect átmeneti pillanatképei nem részei ennek a mentésnek.",
  ["SZAKMAADATOK_20AA9A80"]="Szakmaadatok: ",
-}
-L.catalogs["deDE"]={
+} end
+factories["deDE"]=function()return {
  ["AUTOMATIKUS_INSPECT_9942C086"]="Automatikinspektion",
  ["CLEAR_SAVED_DATA_9B6BAEF9"]="Klar gespeicherte Daten",
  ["CLEAR_SAVED_GUILD_GEAR_TALENTS_PROFESSIONS_AND_SCORE_EB0C7880"]="Klar gespeicherte Gildenausrüstung, Talente, Berufe und Noten. Aktuelle Gruppen-Snapshots bleiben verfügbar.",
@@ -86,8 +91,8 @@ L.catalogs["deDE"]={
  ["SEARCH_TOPICS_33E3BFAD"]="Themen durchsuchen",
  ["SIZE_OF_PACKED_SAVED_RECORDS_TEMPORARY_PARTY_RAID_AN_086E2B6C"]="Größe der gepackten gespeicherten Aufzeichnungen. Temporäre Party-, Raid- und aktuelle Inspect-Snapshots werden separat gespeichert.",
  ["SZAKMAADATOK_20AA9A80"]="Szakmaadatok: ",
-}
-L.catalogs["frFR"]={
+} end
+factories["frFR"]=function()return {
  ["AUTOMATIKUS_INSPECT_9942C086"]="Inspecter les automatikus",
  ["CLEAR_SAVED_DATA_9B6BAEF9"]="Effacer les données enregistrées",
  ["CLEAR_SAVED_GUILD_GEAR_TALENTS_PROFESSIONS_AND_SCORE_EB0C7880"]="Effacer l'équipement sauvé de la guilde, talents, professions et scores. Les instantanés de groupe actuels demeurent disponibles.",
@@ -115,8 +120,8 @@ L.catalogs["frFR"]={
  ["SEARCH_TOPICS_33E3BFAD"]="Rechercher des rubriques",
  ["SIZE_OF_PACKED_SAVED_RECORDS_TEMPORARY_PARTY_RAID_AN_086E2B6C"]="Taille des disques enregistrés emballés. Les instantanés de la partie temporaire, du raid et de l'inspection actuelle sont stockés séparément.",
  ["SZAKMAADATOK_20AA9A80"]="Szakmaadatok: ",
-}
-L.catalogs["esES"]={
+} end
+factories["esES"]=function()return {
  ["AUTOMATIKUS_INSPECT_9942C086"]="Automatikus inspect",
  ["CLEAR_SAVED_DATA_9B6BAEF9"]="Datos guardados claros",
  ["CLEAR_SAVED_GUILD_GEAR_TALENTS_PROFESSIONS_AND_SCORE_EB0C7880"]="Equipos de gremio, talentos, profesiones y puntuaciones. Las instantáneas de grupo actual siguen disponibles.",
@@ -144,8 +149,8 @@ L.catalogs["esES"]={
  ["SEARCH_TOPICS_33E3BFAD"]="Buscar temas",
  ["SIZE_OF_PACKED_SAVED_RECORDS_TEMPORARY_PARTY_RAID_AN_086E2B6C"]="Tamaño de los registros guardados empaquetados. Fiesta temporal, allanamiento y instantáneas de inspección actual se almacenan por separado.",
  ["SZAKMAADATOK_20AA9A80"]="Szakmaadatok: ",
-}
-L.catalogs["esMX"]={
+} end
+factories["esMX"]=function()return {
  ["AUTOMATIKUS_INSPECT_9942C086"]="Automatikus inspect",
  ["CLEAR_SAVED_DATA_9B6BAEF9"]="Datos guardados claros",
  ["CLEAR_SAVED_GUILD_GEAR_TALENTS_PROFESSIONS_AND_SCORE_EB0C7880"]="Equipos de gremio, talentos, profesiones y puntuaciones. Las instantáneas de grupo actual siguen disponibles.",
@@ -173,8 +178,8 @@ L.catalogs["esMX"]={
  ["SEARCH_TOPICS_33E3BFAD"]="Buscar temas",
  ["SIZE_OF_PACKED_SAVED_RECORDS_TEMPORARY_PARTY_RAID_AN_086E2B6C"]="Tamaño de los registros guardados empaquetados. Fiesta temporal, allanamiento y instantáneas de inspección actual se almacenan por separado.",
  ["SZAKMAADATOK_20AA9A80"]="Szakmaadatok: ",
-}
-L.catalogs["ruRU"]={
+} end
+factories["ruRU"]=function()return {
  ["AUTOMATIKUS_INSPECT_9942C086"]="Automatikus инспектирует",
  ["CLEAR_SAVED_DATA_9B6BAEF9"]="Чистые сохраненные данные",
  ["CLEAR_SAVED_GUILD_GEAR_TALENTS_PROFESSIONS_AND_SCORE_EB0C7880"]="Ясно сохраненное гильдией снаряжение, таланты, профессии и партитуры. Текущие групповые снимки остаются доступными.",
@@ -202,8 +207,8 @@ L.catalogs["ruRU"]={
  ["SEARCH_TOPICS_33E3BFAD"]="Поиск по разделам",
  ["SIZE_OF_PACKED_SAVED_RECORDS_TEMPORARY_PARTY_RAID_AN_086E2B6C"]="Размер упакованных сохраненных записей. Временные снимки вечеринок, рейдов и текущих проверок хранятся отдельно.",
  ["SZAKMAADATOK_20AA9A80"]="Закмаадаток: ",
-}
-L.catalogs["koKR"]={
+} end
+factories["koKR"]=function()return {
  ["AUTOMATIKUS_INSPECT_9942C086"]="Automatikus 검사",
  ["CLEAR_SAVED_DATA_9B6BAEF9"]="저장된 데이터",
  ["CLEAR_SAVED_GUILD_GEAR_TALENTS_PROFESSIONS_AND_SCORE_EB0C7880"]="저장 된 길드 기어, 재능, 직업 및 점수. 현재 그룹 스냅샷은 사용할 수 있습니다.",
@@ -231,8 +236,8 @@ L.catalogs["koKR"]={
  ["SEARCH_TOPICS_33E3BFAD"]="도움말 검색",
  ["SIZE_OF_PACKED_SAVED_RECORDS_TEMPORARY_PARTY_RAID_AN_086E2B6C"]="포장된 저장된 기록의 크기. 임시 파티, 레이드 및 현재 검사 스냅 샷은 별도로 저장됩니다.",
  ["SZAKMAADATOK_20AA9A80"]="Szakmaadatok :: ",
-}
-L.catalogs["zhCN"]={
+} end
+factories["zhCN"]=function()return {
  ["AUTOMATIKUS_INSPECT_9942C086"]="自动检查",
  ["CLEAR_SAVED_DATA_9B6BAEF9"]="清除已保存的数据",
  ["CLEAR_SAVED_GUILD_GEAR_TALENTS_PROFESSIONS_AND_SCORE_EB0C7880"]="清除保存的盾形齿轮,才华,职业和分数.  目前仍可提供团体快照。",
@@ -260,8 +265,8 @@ L.catalogs["zhCN"]={
  ["SEARCH_TOPICS_33E3BFAD"]="搜索主题",
  ["SIZE_OF_PACKED_SAVED_RECORDS_TEMPORARY_PARTY_RAID_AN_086E2B6C"]="已打包保存的记录大小 。 临时人员、突袭和当前检查的快照分别储存。",
  ["SZAKMAADATOK_20AA9A80"]="萨克马达托克: ",
-}
-L.catalogs["zhTW"]={
+} end
+factories["zhTW"]=function()return {
  ["AUTOMATIKUS_INSPECT_9942C086"]="自動檢查",
  ["CLEAR_SAVED_DATA_9B6BAEF9"]="清除已儲存的資料",
  ["CLEAR_SAVED_GUILD_GEAR_TALENTS_PROFESSIONS_AND_SCORE_EB0C7880"]="清除儲存的盾形齒輪,才華,職業和分數.  目前仍可提供團體快照。",
@@ -289,7 +294,7 @@ L.catalogs["zhTW"]={
  ["SEARCH_TOPICS_33E3BFAD"]="搜尋主題",
  ["SIZE_OF_PACKED_SAVED_RECORDS_TEMPORARY_PARTY_RAID_AN_086E2B6C"]="已打包儲存的記錄大小 。 臨時人員、突襲和當前檢查的快照分別儲存。",
  ["SZAKMAADATOK_20AA9A80"]="薩克馬達托克: ",
-}
+} end
 L.englishIndex={
  ["Automatikus inspect"]="AUTOMATIKUS_INSPECT_9942C086",
  ["Clear saved data"]="CLEAR_SAVED_DATA_9B6BAEF9",

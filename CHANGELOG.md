@@ -1,3 +1,9 @@
+## 0.4.11-RC6 - 2026-12-07 (local, unpublished)
+
+Optional ElvUI Shift-tooltip lease shares the single native inspect queue with manual priority and GUID validation. Fresh observed records are reused; GearLens hover ownership remains separate.
+
+Cold startup retains help chapter metadata; complete help bodies load on first read from an optional addon. All ten languages, saved choices, search and EC help remain supported. Message tables instantiate only on first access per locale. Keep all installer folders together.
+
 ## 0.4.11-RC3 — local locale display fix
 
 ## 0.4.11-RC5 — 2026-12-07

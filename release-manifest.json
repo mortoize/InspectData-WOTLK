@@ -1,10 +1,11 @@
 {
   "addon": "ElvUI_InspectData",
   "repository": "mortoize/InspectData-WOTLK",
-  "version": "0.4.11-RC5",
-  "previous_version": "0.4.11-RC4",
+  "version": "0.4.11-RC6",
+  "previous_version": "0.4.11-RC5",
   "roots": [
-    "ElvUI_InspectData"
+    "ElvUI_InspectData",
+    "ElvUI_InspectData_Documentation"
   ],
   "main_toc": "ElvUI_InspectData/ElvUI_InspectData.toc",
   "version_field": "Version",
@@ -171,7 +172,9 @@
     "ElvUI_InspectData/docs/zhTW/sources.md": "docs/zhTW/sources.md",
     "ElvUI_InspectData/docs/zhTW/start.md": "docs/zhTW/start.md",
     "ElvUI_InspectData/docs/zhTW/storage.md": "docs/zhTW/storage.md",
-    "ElvUI_InspectData/docs/zhTW/trouble.md": "docs/zhTW/trouble.md"
+    "ElvUI_InspectData/docs/zhTW/trouble.md": "docs/zhTW/trouble.md",
+    "ElvUI_InspectData_Documentation/ElvUI_InspectData_Documentation.toc": "Source/ElvUI_InspectData_Documentation/ElvUI_InspectData_Documentation.toc",
+    "ElvUI_InspectData_Documentation/GuideData.lua": "Source/ElvUI_InspectData_Documentation/GuideData.lua"
   },
   "tests": [
     [
@@ -207,10 +210,28 @@
       "Development",
       "-p",
       "test_display_labels.py"
+    ],
+    [
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "Development",
+      "-p",
+      "test_lazy_documentation.py"
+    ],
+    [
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "Development",
+      "-p",
+      "test_tooltip_queue.py"
     ]
   ],
   "ci_dependencies": [],
   "dependency_addons": [],
-  "release_notes": "README and visual identity RC for original WoW 3.3.5a.\n\n- Product-specific gold/blue logo and wordmark, with light/dark artwork and local PNG/SVG assets.\n- Centered README header with live CI, prerelease version, client, language, issue and support badges.\n- Short features and quick start, direct installer links, ten-language manual navigation and collapsible folder/developer details.\n- Existing original screenshots, accepted emblems and upstream credits are retained. The complete logo assets accompany the installable documentation.\n\nThis is an RC prerelease. This revision changes documentation, artwork and release-version metadata; gameplay behavior, saved-data schemas and integration ownership are unchanged. Existing localization and searchable EC help are retained. No additional native-client acceptance or live installation is claimed.\n",
+  "release_notes": "Local performance RC, 2026-12-07. Not published to GitHub.\n\nOptional ElvUI Shift-tooltip lease shares the single native inspect queue with manual priority and GUID validation. Fresh observed records are reused; GearLens hover ownership remains separate.\n\nCold startup retains help chapter metadata; complete help bodies load on first read from an optional addon. All ten languages, saved choices, search and EC help remain supported. Message tables instantiate only on first access per locale. Keep all installer folders together.\n\nOriginal WoW3.3.5a/build12340/Lua5.1. Offline regression proof is separate from native FPS/disconnect acceptance. SavedVariables schemas and financial/alias/role ownership remain unchanged.",
   "previous_local_candidate": "0.4.11-RC2"
 }

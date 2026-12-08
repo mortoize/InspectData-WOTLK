@@ -208,7 +208,7 @@ function I:WatchUnit(owner,unit)
     if self.hover and self.hover.owner~=owner and not unit then return end
     if self.hover and self.hover.owner==owner and self.hover.guid==id then return end
     local old=self.hover;self.hover=nil
-    if old and not (self.group and self.group.members[old.guid]) and guid(manual())~=old.guid and
+    if old and not (self.group and self.group.members[old.guid]) and not (self.tooltip and self.tooltip.guid==old.guid) and guid(manual())~=old.guid and
         not (self.foreground and self.foreground.guid==old.guid) then
         if self.last and self.last.guid==old.guid then self.last=nil end
         self:DropTemporary(old.guid)
@@ -217,6 +217,35 @@ function I:WatchUnit(owner,unit)
     end
     if id and not me(unit) and (not UnitIsPlayer or UnitIsPlayer(unit)) then
         self.hover={owner=owner,unit=unit,guid=id,at=clock()}
+    end
+    self:Wake()
+end
+-- Separate tooltip lease shares the native queue, without stealing GearLens'
+-- hover owner or granting manual InspectFrame/foreground priority.
+I.tooltipQueueVersion=1
+function I:WatchTooltip(owner,unit)
+    local id=unit and guid(unit)
+    if not unit then
+        if self.tooltip and self.tooltip.owner==owner then
+            local old=self.tooltip;self.tooltip=nil
+            if not (self.group and self.group.members[old.guid]) and not (self.hover and self.hover.guid==old.guid)
+                and not (self.foreground and self.foreground.guid==old.guid) and guid(manual())~=old.guid then
+                if self.last and self.last.guid==old.guid then self.last=nil end
+                self:DropTemporary(old.guid)
+            end
+            self:Wake()
+        end
+        return
+    end
+    if not id or me(unit) then return end
+    if self.tooltip and self.tooltip.owner==owner and self.tooltip.guid==id then return end
+    local old=self.tooltip
+    self.tooltip={owner=owner,unit=unit,guid=id,at=clock()}
+    if old and old.guid~=id and not (self.group and self.group.members[old.guid])
+        and not (self.hover and self.hover.guid==old.guid) and guid(manual())~=old.guid
+        and not (self.foreground and self.foreground.guid==old.guid) then
+        if self.last and self.last.guid==old.guid then self.last=nil end
+        self:DropTemporary(old.guid)
     end
     self:Wake()
 end
@@ -283,7 +312,7 @@ function I:Read(unit,inspect,reuse)
         or not previous.talentsComplete or not previous.gearComplete then previous=nil end
     if previous and reuse and reuse.talents then
         for k,v in pairs(previous.points) do r.points[k]=v end
-        r.specIndex,r.pointsText,r.ranks=previous.specIndex,previous.pointsText,previous.ranks
+        r.specIndex,r.pointsText,r.ranks,r.specName=previous.specIndex,previous.pointsText,previous.ranks,previous.specName
     else
     local most,ranks=0,{}
     local locale=GetLocale and GetLocale() or "enUS"
@@ -293,7 +322,7 @@ function I:Read(unit,inspect,reuse)
         points=ok and tonumber(points)
         if not points or points<0 or ((locale=="enUS" or locale=="enGB") and name~=trees[class][tab]) then return end
         r.points[tab]=points
-        if points>most then most=points;r.specIndex=tab end
+        if points>most then most=points;r.specIndex=tab;r.specName=name end
         local count=GetNumTalents(tab,inspect==true,false) or 0
         if count<1 then return end
         local sum=0
@@ -306,6 +335,7 @@ function I:Read(unit,inspect,reuse)
         end
         if sum~=points then return end
     end
+    r.specName=r.specName or NONE or "None"
     r.pointsText=table.concat(r.points,"/")
     r.ranks=";"..table.concat(ranks,";;")..";"
     end
@@ -345,7 +375,7 @@ function I:Commit(unit,r)
         member.data=r;member.done=true;member.state="U";self.group.revision=(self.group.revision or 0)+1
     end
     if me(unit) then self.player=r
-    elseif not member or (self.foreground and self.foreground.guid==r.guid) or guid(manual())==r.guid then
+    elseif not member or (self.foreground and self.foreground.guid==r.guid) or guid(manual())==r.guid or (self.tooltip and self.tooltip.guid==r.guid) then
         if self.last and self.last.guid~=r.guid and
             not (self.group and self.group.members[self.last.guid]) then self:DropTemporary(self.last.guid) end
         self.last=r
@@ -371,7 +401,8 @@ function I:Ready(eventGUID)
     if not request or (eventGUID and eventGUID~=request.guid) or guid(request.unit)~=request.guid or clock()-request.at>8 then return end
     if not (self.group and self.group.members[request.guid]) and not self:IsGuild(request.unit) and
         not (self.foreground and self.foreground.guid==request.guid) and
-        not (self.hover and self.hover.guid==request.guid) and guid(native)~=request.guid then return end
+        not (self.hover and self.hover.guid==request.guid) and
+        not (self.tooltip and self.tooltip.guid==request.guid) and guid(native)~=request.guid then return end
     self.reply=request;self:TryReply();if self.reply then self:Wake() end
 end
 function I:TryReply()
@@ -385,7 +416,8 @@ function I:HookInspectFrame()
         InspectFrame.inspectDataHooked=true
         InspectFrame:HookScript("OnHide",function()
             if I.foreground then I.wanted[I.foreground.guid]=nil end
-            if I.last and not (I.group and I.group.members[I.last.guid]) and not (I.hover and I.hover.guid==I.last.guid) then
+            if I.last and not (I.group and I.group.members[I.last.guid]) and not (I.hover and I.hover.guid==I.last.guid)
+                and not (I.tooltip and I.tooltip.guid==I.last.guid) then
                 I:DropTemporary(I.last.guid);I.last=nil
             end
             I.foreground=nil;I:Emit("INSPECT_CLOSED");I:Wake()
@@ -449,7 +481,8 @@ function I:RefreshGroup()
     local old=self.group
     if n==0 and party==0 then
         self.group=nil;self.pending=nil;self.wanted={};self.reply=nil
-        if self.last and not (self.hover and self.hover.guid==self.last.guid) and guid(manual())~=self.last.guid then self.last=nil end
+        if self.last and not (self.hover and self.hover.guid==self.last.guid) and not (self.tooltip and self.tooltip.guid==self.last.guid)
+            and guid(manual())~=self.last.guid then self.last=nil end
         for id in pairs(self.professionTemp or {}) do
             if (not self.last or id~=self.last.guid) and (not self.player or id~=self.player.guid) then self:DropTemporary(id) end
         end
@@ -473,6 +506,7 @@ function I:RefreshGroup()
         add("player");for index=1,(n>0 and n or party) do add((n>0 and "raid" or "party")..index) end
         self.group=g
         if self.last and not g.members[self.last.guid] and (not self.hover or self.hover.guid~=self.last.guid) and
+            (not self.tooltip or self.tooltip.guid~=self.last.guid) and
             guid(manual())~=self.last.guid and (not self.foreground or self.foreground.guid~=self.last.guid) then self.last=nil end
         for id in pairs(self.professionTemp or {}) do
             if not g.members[id] and (not self.last or self.last.guid~=id) and (not self.player or self.player.guid~=id) then self:DropTemporary(id) end
@@ -496,6 +530,14 @@ function I:Tick()
     if front and guid(front.unit)==front.guid and (now-front.at<12 or native==front.unit) then candidate=front
     else self.foreground=nil end
     if native and (not candidate or guid(native)~=candidate.guid) then self.worker:SetScript("OnUpdate",nil);return end
+    local tooltip=self.tooltip
+    if tooltip and (guid(tooltip.unit)~=tooltip.guid or now-tooltip.at>12) then self.tooltip=nil;tooltip=nil end
+    local tooltipWaiting=false
+    if not candidate and tooltip then
+        local r,state=self:GetCharacter(tooltip.unit)
+        tooltipWaiting=not (r and state=="U" and r.specName and epoch()-r.stamp<60)
+        if tooltipWaiting and now>=(tooltip.nextTry or 0) then candidate=tooltip end
+    end
     local hover=self.hover
     if hover and guid(hover.unit)~=hover.guid then self:WatchUnit(hover.owner,nil);hover=nil end
     local hoverWaiting=false
@@ -527,7 +569,7 @@ function I:Tick()
         end
         return
     end
-    if not waiting and not hoverWaiting and not next(self.wanted) and not front then self.worker:SetScript("OnUpdate",nil) end
+    if not waiting and not hoverWaiting and not tooltipWaiting and not next(self.wanted) and not front then self.worker:SetScript("OnUpdate",nil) end
 end
 function I:Wake()
     if not self.worker then return end

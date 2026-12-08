@@ -198,3 +198,13 @@
 !/publication-manifest.json
 !/release-manifest.json
 !/requirements-ci.txt
+
+# Explicit public inputs for the local performance RC.
+!/Development/
+!/Development/lazy_localization.py
+!/Development/test_lazy_documentation.py
+!/Development/test_tooltip_queue.py
+!/Source/
+!/Source/ElvUI_InspectData_Documentation/
+!/Source/ElvUI_InspectData_Documentation/ElvUI_InspectData_Documentation.toc
+!/Source/ElvUI_InspectData_Documentation/GuideData.lua

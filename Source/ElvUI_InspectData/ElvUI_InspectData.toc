@@ -2,7 +2,7 @@
 ## Title: |cff1784d1ElvUI|r Mortoize's |cffd7b56dInspect|r|cff76b8e7Data|r
 ## Notes: Shared, UI-free 3.3.5a inspection service. Guild archive and transient group snapshots.
 ## Author: Mortoize
-## Version: 0.4.11-RC5
+## Version: 0.4.11-RC6
 ## Dependencies: ElvUI
 ## SavedVariables: ElvUI_InspectDataDB, ElvUI_InspectDataSettings, ElvUI_InspectDataLanguage, ElvUI_InspectDataReports, MortoizeLocale_ElvUI_InspectData
 
