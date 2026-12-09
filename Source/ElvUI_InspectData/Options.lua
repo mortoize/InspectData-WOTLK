@@ -2,7 +2,7 @@ local function __m(value) local L=_G["ElvUI_InspectData_DocumentationLocale"];re
 local E=ElvUI and ElvUI[1]
 if not E then return end
 local I=E.InspectData
-I.displayName="Mortoize's |cffd7b56dInspect|r|cff76b8e7Data|r"
+I.displayName="|cff76b8e7Mortoize's|r |cffd7b56dInspectData|r"
 function I:StorageStats()
     local db=ElvUI_InspectDataDB
     local s={characters=0,professions=0,metrics=0,bytes=0,gearScore=0,gearLensScore=0}

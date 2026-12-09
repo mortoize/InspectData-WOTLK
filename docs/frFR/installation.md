@@ -7,6 +7,7 @@ Fermez complètement WoW. Extrayez tous les dossiers ci-dessous directement dans
 Dossiers des addons:
 
 - `ElvUI_InspectData`
+- `ElvUI_InspectData_Documentation`
 
 Sauvegardez SavedVariables avec le client fermé avant une mise à jour.  Variables de stockage primaires : ElvUI_InspectDataDB, ElvUI_InspectDataSettings, ElvUI_InspectDataLanguage, ElvUI_InspectDataReports. Préserver les dossiers des modules et les anciens paramètres; ne pas écraser WTF avec les fichiers de quelqu'un d'autre.
 

@@ -7,6 +7,7 @@
 Папки аддонов:
 
 - `ElvUI_InspectData`
+- `ElvUI_InspectData_Documentation`
 
 Резервное копирование сохраненных переменных с клиентом, закрытым перед обновлением. Основные хранимые переменные: ElvUI_InspectDataDB, ElvUI_InspectDataSettings, ElvUI_InspectDataLanguage, ElvUI_InspectDataReports. Сохраните папки модулей и старые настройки; не перезаписывайте WTF с чужими файлами.
 

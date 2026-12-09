@@ -1,8 +1,8 @@
 {
   "addon": "ElvUI_InspectData",
   "repository": "mortoize/InspectData-WOTLK",
-  "version": "0.4.11-RC6",
-  "previous_version": "0.4.11-RC5",
+  "version": "0.4.12",
+  "previous_version": "0.4.11-RC7",
   "roots": [
     "ElvUI_InspectData",
     "ElvUI_InspectData_Documentation"
@@ -178,6 +178,15 @@
   },
   "tests": [
     [
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "Development",
+      "-p",
+      "test_release_integration_gate.py"
+    ],
+    [
       "Development/localization.py",
       "--check"
     ],
@@ -228,10 +237,36 @@
       "Development",
       "-p",
       "test_tooltip_queue.py"
+    ],
+    [
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "Development",
+      "-p",
+      "test_terminology_layout.py"
+    ],
+    [
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "Development",
+      "-p",
+      "test_design_identity.py"
     ]
   ],
   "ci_dependencies": [],
   "dependency_addons": [],
-  "release_notes": "Local performance RC, 2026-12-07. Not published to GitHub.\n\nOptional ElvUI Shift-tooltip lease shares the single native inspect queue with manual priority and GUID validation. Fresh observed records are reused; GearLens hover ownership remains separate.\n\nCold startup retains help chapter metadata; complete help bodies load on first read from an optional addon. All ten languages, saved choices, search and EC help remain supported. Message tables instantiate only on first access per locale. Keep all installer folders together.\n\nOriginal WoW3.3.5a/build12340/Lua5.1. Offline regression proof is separate from native FPS/disconnect acceptance. SavedVariables schemas and financial/alias/role ownership remain unchanged.",
-  "previous_local_candidate": "0.4.11-RC2"
+  "release_notes": "Stable release of the latest maintained original-WotLK candidate, including the reviewed functionality and interoperability repairs, complete installation folder lists and current ten-language documentation. API/capability/data schemas remain independently versioned; matching addon release numbers are not required. Offline checks and native client acceptance remain separate.",
+  "previous_local_candidate": "0.4.11-RC2",
+  "integration": {
+    "required": true,
+    "suite": "Development/release_integration.py",
+    "lock": "Development/integration-lock.json",
+    "architecture": "Development/integration-architecture.json",
+    "selection": "candidate_contracts",
+    "schema": 2
+  }
 }

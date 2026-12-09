@@ -7,6 +7,7 @@ Zárd be teljesen a WoW-ot. Az alábbi összes mappát közvetlenül az `Interfa
 Addonmappák:
 
 - `ElvUI_InspectData`
+- `ElvUI_InspectData_Documentation`
 
 Frissítés előtt bezárt kliens mellett mentsd a SavedVariables-fájlokat. A fő mentett változók: ElvUI_InspectDataDB, ElvUI_InspectDataSettings, ElvUI_InspectDataLanguage, ElvUI_InspectDataReports. A modulmappák és beállítások megőrzendők; más játékos WTF-fájljaival ne írd felül őket.
 

@@ -1,6 +1,6 @@
 # ElvUI_InspectData — 简体中文
 
-> 版本 `0.4.11-RC5` 文档（RC 预发布版本）。
+> 版本 `0.4.12` 文档（稳定版本）。
 
 - [安装和更新](installation.md)
 - [目的和首次使用](start.md)
