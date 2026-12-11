@@ -1,6 +1,6 @@
 # ElvUI_InspectData — 한국어
 
-> 버전 `0.4.12` 문서 (정식 릴리스).
+> 버전 `0.4.13-RC1` 문서 (RC 사전 릴리스).
 
 - [설치 및 업데이트](installation.md)
 - [목적과 첫번째 사용](start.md)

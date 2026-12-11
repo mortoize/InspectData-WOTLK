@@ -27,6 +27,7 @@ end
 function I:PurgeStorage()
     local db=ElvUI_InspectDataDB
     if type(db)=="table" then db.members={};db.professions=nil;db.metrics=nil end
+    self.archiveNameIndex=nil;self.archiveNameStore=nil
     self.professionRevision=(self.professionRevision or 0)+1
     self:Emit("PURGED")
     local registry=E.Libs and E.Libs.AceConfigRegistry

@@ -1,3 +1,64 @@
+Optional native observation bundle (observationBundleVersion 1)
+
+API3, metricPipelineVersion1 and selfNativeBuildVersion1 remain compatible.
+I.observationBundleVersion == 1 advertises:
+  record, state, scores = I:GetObservation(key [, accept, context])
+The method returns exactly three values, including a missing record. It acquires
+one native U/C record and resolves both stored GS/GLS metrics against that same
+immutable parent/fingerprint. scores has the pre-existing GetScores fields;
+it does not contain or retain a second raw-record field. No record returns
+nil,state,nil. Missing/stale metrics stay nil, never fabricated zeroes.
+
+Optional accept(record,state,context) runs before fingerprint/score work. A false
+result returns record,state,nil. The callback and context are not retained; the
+context is opaque. Invalid callback type returns nil,"M",nil without acquisition.
+Callback errors propagate unchanged. The callback must treat record/children as
+read-only and should be short. Callers must still validate returned identity,
+state, snapshot/stamp/group and metric version/signature, especially with hooks.
+
+GetScores still returns exactly scores,state and the same field set. A public
+GetScores override is called with the resolved GUID, preserving its result and
+errors; that compatibility route may acquire another record. If GetScores is
+absent, GetObservation can use public GetMetric twice, retaining legacy work.
+GRM deliberately keeps its original legacy route when GetScores is absent.
+Unknown/absent capability or missing method does not require matching releases.
+
+No native Read/Request/NotifyInspect or score calculation is added. There is no
+persistent decoded cache or new archive/metric/wire/SavedVariables field. The
+returned raw record and children remain read-only; a decoded C graph is released
+when callers release it. U is still a snapshot at stamp, not a live gear promise.
+Existing callbacks, metric-provider-before-consumer order and ownership remain.
+
+Optional live self talent data (selfNativeBuildVersion 1)
+
+I.apiVersion remains 3 and I.metricPipelineVersion remains 1.
+I.selfNativeBuildVersion == 1 advertises an optional projection on a successful
+live self record: record.selfNativeBuild = {
+  version=1, class=record.class, activeGroup=record.activeGroup,
+  signature=<native tab:talent-index:rank entries, including zero ranks>,
+  ranks={[tab]={["tier:column"]=rank}} -- including zero ranks
+}.
+It is produced by the same native GetTalentInfo calls already used by Read;
+only the observed active group is included. Parent guid/class/activeGroup/live
+revision/stamp remain authoritative. It is unavailable on foreign/inspect
+reads, decoded archives, ambiguous metadata, or legacy reused records without
+this optional data. Its presence does not assert high confidence or live gear.
+
+The complete record and children are read-only. Gear-only self refreshes may
+share this immutable child; copy it before constructing mutable consumer data.
+A talent/class/GUID/active-group refresh revalidates the native input. Invalid
+optional metadata is omitted while the pre-existing Read result is preserved.
+No native inactive-group calls were added. This projection is not part of
+Encode/Decode, Fingerprint/ComputationFingerprint, SavedVariables or metric
+payloads; GS/GLS ownership and snapshot binding are unchanged.
+
+A consumer must check capability, current native self identity, live U state,
+class/active group, successful live revision after its latest relevant event,
+and snapshot/metric freshness before reusing this data. Absence or a changed
+owner must retain its native fallback. Manual capture, native inactive build
+sampling and immediate native write validation must retain their guarantees.
+Consumers do not require a matching addon release number.
+
 0.4.8-RC1: API version 3 and metricPipelineVersion 1 remain compatible.
 I:ComputationFingerprint(record) returns a calculation input key without the
 observation timestamp or profession reporter label. It distinguishes a missing

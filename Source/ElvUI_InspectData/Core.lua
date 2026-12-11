@@ -2,7 +2,7 @@ local E=ElvUI and ElvUI[1]
 if not E then return end
 local I=E:NewModule("InspectData")
 E.InspectData=I
-I.apiVersion=3;I.metricPipelineVersion=1;I.listeners={};I.metricProviders={};I.revision=0
+I.apiVersion=3;I.metricPipelineVersion=1;I.selfNativeBuildVersion=1;I.observationBundleVersion=1;I.listeners={};I.metricProviders={};I.revision=0
 local function clock() return GetTime and GetTime() or 0 end
 local function epoch() return time and time() or 0 end
 local function guid(unit) return unit and UnitGUID and UnitGUID(unit) end
@@ -71,13 +71,17 @@ function I:Decode(id,text)
     return r
 end
 function I:GuildStore()
-    local guild=GetGuildInfo and GetGuildInfo("player");if not guild then return end
+    local guild=GetGuildInfo and GetGuildInfo("player")
+    if not guild then self.archiveNameIndex=nil;self.archiveNameStore=nil;return end
     local scope=(GetRealmName and GetRealmName() or "")..":"..guild
     local db=ElvUI_InspectDataDB
     if type(db)~="table" or db.version~=1 or db.scope~=scope then
         db={version=1,scope=scope,members={}};ElvUI_InspectDataDB=db
     end
     if type(db.members)~="table" then db.members={} end
+    if self.archiveNameStore~=db.members then
+        self.archiveNameIndex=nil;self.archiveNameStore=db.members
+    end
     return db.members
 end
 function I:IsGuild(unit)
@@ -145,13 +149,38 @@ function I:GetMetric(key,provider)
 end
 -- Both metrics are resolved against the same immutable gear/talent input.
 -- Absent/ineligible metrics remain nil, never fabricated zeroes.
-function I:GetScores(key)
-    local r,state=self:GetCharacter(key);if not r then return nil,state end
+local function scoreBundle(r,fingerprint,gs,gls)
+    return {gs=gs and gs.value,gls=gls and gls.value,
+        gearScore=gs,gearLensScore=gls,snapshot=fingerprint,stamp=r.stamp,activeGroup=r.activeGroup}
+end
+local function scoresForRecord(self,r,state)
     local fingerprint=self:Fingerprint(r)
     local gs=self:ReadMetric(r,state,"GearScore",fingerprint)
     local gls=self:ReadMetric(r,state,"GearLensScore",fingerprint)
-    return {gs=gs and gs.value,gls=gls and gls.value,gearScore=gs,gearLensScore=gls,
-        snapshot=fingerprint,stamp=r.stamp,activeGroup=r.activeGroup},state
+    return scoreBundle(r,fingerprint,gs,gls)
+end
+function I:GetScores(key)
+    local r,state=self:GetCharacter(key);if not r then return nil,state end
+    return scoresForRecord(self,r,state),state
+end
+local nativeGetScores=I.GetScores
+-- Optional record predicate rejects consumer-ineligible input before any score
+-- work. It receives the original read-only record and opaque caller context.
+function I:GetObservation(key,accept,context)
+    if accept~=nil and type(accept)~="function" then return nil,"M",nil end
+    local r,state=self:GetCharacter(key)
+    if type(r)~="table" or (state~="U" and state~="C") then return nil,state,nil end
+    if accept and not accept(r,state,context) then return r,state,nil end
+    local scores
+    if self.GetScores==nativeGetScores then scores=scoresForRecord(self,r,state)
+    elseif type(self.GetScores)=="function" then scores=self:GetScores(r.guid)
+    elseif type(self.GetMetric)=="function" then
+        local fingerprint=self:Fingerprint(r)
+        local gs=self:GetMetric(r.guid,"GearScore")
+        local gls=self:GetMetric(r.guid,"GearLensScore")
+        scores=scoreBundle(r,fingerprint,gs,gls)
+    end
+    return r,state,scores
 end
 -- Remove only one provider's current metric; historical GRM builds are untouched.
 -- Used when a provider changes model or discovers incomplete native item data.
@@ -307,14 +336,23 @@ function I:Read(unit,inspect,reuse)
         faction=UnitFactionGroup(unit),activeGroup=active,equipment={},gems={},points={},specIndex=0,
         state="U",stamp=epoch(),ranks=";",gearComplete=true,talentsComplete=true}
     if UnitRace then local _,race=UnitRace(unit);r.race=race end
-    local previous=not inspect and me(unit) and self.player
+    local selfRead=not inspect and me(unit)
+    local previous=selfRead and self.player
     if not previous or previous.guid~=id or previous.class~=class or previous.activeGroup~=active
         or not previous.talentsComplete or not previous.gearComplete then previous=nil end
     if previous and reuse and reuse.talents then
         for k,v in pairs(previous.points) do r.points[k]=v end
         r.specIndex,r.pointsText,r.ranks,r.specName=previous.specIndex,previous.pointsText,previous.ranks,previous.specName
+        local build=previous.selfNativeBuild
+        if type(build)=="table" and build.version==1 and build.class==class and build.activeGroup==active then
+            r.selfNativeBuild=build -- Shared snapshot children remain read-only.
+        end
     else
     local most,ranks=0,{}
+    -- Optional live self data reuses these already executed native talent calls.
+    -- It never enters the packed archive or snapshot/metric fingerprint.
+    local nativeBuild=selfRead and {version=1,class=class,activeGroup=active,ranks={{},{},{}}}
+    local nativeParts=nativeBuild and {}
     local locale=GetLocale and GetLocale() or "enUS"
     for tab=1,3 do
         if not GetTalentTabInfo or not GetNumTalents or not GetTalentInfo then return end
@@ -325,12 +363,26 @@ function I:Read(unit,inspect,reuse)
         if points>most then most=points;r.specIndex=tab;r.specName=name end
         local count=GetNumTalents(tab,inspect==true,false) or 0
         if count<1 then return end
+        if nativeBuild and count~=math.floor(count) then nativeBuild=nil end
         local sum=0
         for index=1,count do
             local success,talent,_,tier,column,rank=pcall(GetTalentInfo,tab,index,inspect==true,false,active)
             rank=success and tonumber(rank)
             if not talent or not rank or not tier or not column then return end
             sum=sum+rank
+            if nativeBuild then
+                local row,col=tonumber(tier),tonumber(column)
+                local coordinate=tostring(tier)..":"..tostring(column)
+                if not row or row<1 or row>11 or row~=math.floor(row)
+                    or not col or col<1 or col>4 or col~=math.floor(col)
+                    or rank<0 or rank>5 or rank~=math.floor(rank)
+                    or nativeBuild.ranks[tab][coordinate]~=nil then
+                    nativeBuild=nil -- Preserve the legacy read; omit ambiguous optional data.
+                else
+                    nativeBuild.ranks[tab][coordinate]=rank
+                    nativeParts[#nativeParts+1]=tab..":"..index..":"..rank
+                end
+            end
             if rank>0 then ranks[#ranks+1]=tab..":"..tier..":"..column..":"..rank end
         end
         if sum~=points then return end
@@ -338,6 +390,7 @@ function I:Read(unit,inspect,reuse)
     r.specName=r.specName or NONE or "None"
     r.pointsText=table.concat(r.points,"/")
     r.ranks=";"..table.concat(ranks,";;")..";"
+    if nativeBuild then nativeBuild.signature=table.concat(nativeParts,";");r.selfNativeBuild=nativeBuild end
     end
     if previous and reuse and reuse.gear then
         r.gear=previous.gear
@@ -381,7 +434,8 @@ function I:Commit(unit,r)
         self.last=r
     end
     if not me(unit) and self:IsGuild(unit) then
-        local store=self:GuildStore();if store then store[r.guid]=self:Encode(r) end
+        local store=self:GuildStore()
+        if store then store[r.guid]=self:Encode(r);self.archiveNameIndex=nil end
     end
     self.wanted[r.guid]=nil
     if self.foreground and self.foreground.guid==r.guid then self.foreground=nil end
@@ -433,7 +487,17 @@ function I:Resolve(key)
     if self.last and (self.last.guid==key or self.last.name==key) then return self.last.guid end
     local store=self:GuildStore()
     if store and store[key] then return key end
-    for archived,text in pairs(store or {}) do if text:match("^[^\t]*\t([^\t]*)\t")==key then return archived end end
+    if not store then return end
+    if not self.archiveNameIndex then
+        local names={}
+        for archived,text in pairs(store) do
+            local name=type(text)=="string" and text:match("^[^\t]*\t([^\t]*)\t")
+            -- Preserve the first pairs() winner for duplicate archived names.
+            if name and names[name]==nil then names[name]=archived end
+        end
+        self.archiveNameIndex=names
+    end
+    return self.archiveNameIndex[key]
 end
 function I:GetCharacter(key)
     local id=self:Resolve(key);if not id then return nil,"M" end

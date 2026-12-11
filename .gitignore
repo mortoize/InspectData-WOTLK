@@ -224,3 +224,9 @@
 !/Development/IntegrationFixtures/integration_mrc335.lua
 !/Development/IntegrationFixtures/integration_profiles335.lua
 !/Development/IntegrationFixtures/integration_whisper335.lua
+!/Development/test_archive_name_index.py
+
+!Development/self_native_build_fixture.py
+!Development/test_self_native_build.py
+
+!Development/test_observation_bundle.py
