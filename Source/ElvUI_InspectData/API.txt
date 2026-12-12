@@ -227,3 +227,35 @@ Open the separate English/Hungarian user guide with /inspectdatahelp.
 InspectData is packaged separately from GearLens.
 
 0.4.6-RC1 additive API: I:ClearMetric(key, provider) removes only that provider from current temporary and guild metric storage. Returns whether anything changed. Validates provider and character. Emits METRIC only when changed and outside the producer phase. Does not delete GRM history or other providers.
+
+0.4.14-RC1 additive native-capture capability: captureEvidenceVersion=1 and
+I:IsCaptureVerified(record). Foreign Read(unit,true) returns an unconfirmed
+candidate (captureVerified=false); Read alone is not permission to Commit it.
+The shared queue binds confirmation to GUID/request serial/guild scope, repeated
+stable post-reply input and either native gem data or a request-matched native
+inventory-change event. The inventory event may precede the talent reply.
+Gemless sets without any request inventory event remain unknown.
+Explicit trusted native-record constructors passed to Commit retain their prior
+contract; peer-reported input is never a native constructor.
+Confirmed archive evidence lives in this service's DB.captureEvidence and binds
+the complete original packed observation, including its original timestamp.
+Old packed rows remain readable history but have no capture evidence. Metrics
+are neither read nor published from unconfirmed records. Actual gear changes
+revoke both runtime and persisted evidence until a new confirmed commit;
+duplicate inventory notifications with identical equipment retain the input.
+GEAR_PENDING(id) tells consumers to invalidate dependent views. Native confirmed
+UPDATE restores normal metric-producer-before-consumer publication. Existing
+apiVersion=3, metricPipelineVersion=1 and the GS/GLS formulas are unchanged.
+
+0.4.15-RC1 adds recentForeignVersion=1: at most 32 confirmed foreign, non-group
+snapshots and their metrics remain in RAM for 300 seconds from capture. Reads
+never extend expiry. Scope change, expiry and capacity eviction release them;
+no outsider record or metric is written to guild SavedVariables. Cached reads
+return state C and preserve the original observation time. transientForeign
+marks native observations made outside the guild, and consumers must never
+promote them to automatic native Guild Note input. A fresh guild observation
+is required even if that character subsequently joins the guild.
+Repeated replies no longer reset confirmation. A visible unit may supersede
+an answered background request after the native request gap; the superseding
+request then requires its own inventory response. Unanswered/manual requests,
+GUID/token/scope/time guards and native request throttling remain in force.

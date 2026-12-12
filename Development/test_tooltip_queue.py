@@ -21,7 +21,7 @@ def env():
  function GetTalentTabInfo(t)return ({'Arms','Fury','Protection'})[t],nil,t==1 and 1 or 0 end
  function GetNumTalents()return 1 end
  function GetTalentInfo(t)return 'Talent',nil,1,1,t==1 and 1 or 0 end
- function GetInventoryItemLink(u,s)if s==1 then return 'item:123:0:0:0:0:0:0:0'end end
+ function GetInventoryItemLink(u,s)if s==1 then return 'item:123:0:40001:0:0:0:0:0'end end
  function GetItemInfo()return 'Item',nil,nil,264 end
  function CreateFrame()local f={};frames[#frames+1]=f
   function f:SetScript(k,v)self[k]=v end;function f:RegisterEvent()end
@@ -55,8 +55,9 @@ class TooltipQueueTests(unittest.TestCase):
    I:WatchTooltip('ElvUI','mouseover');I:Tick();units.mouseover='B'
    I:WatchTooltip('ElvUI','mouseover');I:Ready('A');assert(not I.last)
    now=107;I:Tick();assert(#sent==2 and sent[2][3]=='B')
-   I:Ready('A');assert(not I.last);I:Ready('B')
-   assert(I.last and I.last.guid=='B' and I.last.equipment[1]=='item:123:0:0:0:0:0:0:0')
+   I:Ready('A');assert(not I.last);I:Ready('B');assert(not I.last)
+   now=now+.8;I:Tick()
+   assert(I.last and I.last.guid=='B' and I.last.equipment[1]=='item:123:0:40001:0:0:0:0:0')
    assert(not I.foreground)
   """)
  def test_range_loss_timeout_and_same_guid_retry_are_bounded(self):
@@ -71,7 +72,7 @@ class TooltipQueueTests(unittest.TestCase):
   """)
  def test_complete_live_record_is_reused_and_hidden_tooltip_cancels_only_its_lease(self):
   l=env();l.execute("""
-   I:WatchTooltip('ElvUI','mouseover');I:Tick();I:Ready('A')
+   I:WatchTooltip('ElvUI','mouseover');I:Tick();I:Ready('A');now=now+.8;I:Tick()
    local r=I:GetCharacter('mouseover');assert(r.specName=='Arms')
    I:WatchUnit('GearLens','mouseover');I:WatchUnit('GearLens',nil)
    I:RefreshGroup();InspectFrame.OnHide();assert(I.last==r)

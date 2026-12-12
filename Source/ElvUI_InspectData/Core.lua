@@ -3,10 +3,15 @@ if not E then return end
 local I=E:NewModule("InspectData")
 E.InspectData=I
 I.apiVersion=3;I.metricPipelineVersion=1;I.selfNativeBuildVersion=1;I.observationBundleVersion=1;I.listeners={};I.metricProviders={};I.revision=0
+I.captureEvidenceVersion=1
+I.recentForeignVersion=1
 local function clock() return GetTime and GetTime() or 0 end
 local function epoch() return time and time() or 0 end
 local function guid(unit) return unit and UnitGUID and UnitGUID(unit) end
 local function me(unit) return unit=="player" or (UnitIsUnit and UnitIsUnit(unit,"player")) end
+local function captureScope()
+    return (GetRealmName and GetRealmName() or "")..":"..tostring(GetGuildInfo and GetGuildInfo("player") or "")
+end
 local function manual() return InspectFrame and InspectFrame:IsShown() and InspectFrame.unit end
 local function inspectable(unit)
     return guid(unit) and (not UnitIsPlayer or UnitIsPlayer(unit)) and (not CanInspect or CanInspect(unit)) and
@@ -43,6 +48,73 @@ function I:Encode(record)
     local values={};for i,key in ipairs(fields) do values[i]=tostring(record[key] or "") end
     return table.concat(values,"\t")
 end
+-- Evidence binds the original packed observation, not profession reports or a
+-- read time. Legacy packed rows remain available as unverified history.
+function I:CaptureKey(record)
+    local h=1;local text=self:Encode(record)
+    for i=1,#text do h=(h*131+text:byte(i))%2147483647 end
+    return string.format("%.0f",h)
+end
+function I:IsCaptureVerified(record)
+    if type(record)~="table" or record.captureVerified==false then return false end
+    if record.captureScope and record.captureScope~=captureScope() then return false end
+    if record.captureExpires and clock()>=record.captureExpires and
+        not(self.group and self.group.members[record.guid]) then return false end
+    -- Commit's existing explicit native-record input contract is retained.
+    -- Read and Decode always set captureVerified themselves.
+    return (record.captureGeneration or 0)==((self.captureDirty or {})[record.guid] or 0)
+end
+-- A small RAM-only window for confirmed outsiders. Reading never extends TTL.
+function I:RecentRecord(id)
+    local entry=self.recentForeign and self.recentForeign[id]
+    if entry and clock()<entry.expires and entry.scope==captureScope() then return entry.record end
+end
+function I:PruneRecent()
+    if not self.recentForeign then return end
+    local now,scope=clock(),captureScope()
+    if self.recentScope==scope and now<(self.recentPruneAt or 0) then return end
+    self.recentScope,self.recentPruneAt=scope,now+1
+    for id,entry in pairs(self.recentForeign) do
+        if now>=entry.expires or entry.scope~=scope then
+            self.recentForeign[id]=nil
+            if self.last==entry.record then self.last=nil end
+            if not(self.group and self.group.members[id]) and not(self.last and self.last.guid==id) then self:DropTemporary(id) end
+        end
+    end
+end
+function I:RememberForeign(r)
+    self:PruneRecent();self.recentForeign=self.recentForeign or {}
+    local count,oldest,untilAt=0
+    for id,entry in pairs(self.recentForeign) do
+        count=count+1
+        if not untilAt or entry.expires<untilAt then oldest,untilAt=id,entry.expires end
+    end
+    if not self.recentForeign[r.guid] and count>=32 then
+        local old=self.recentForeign[oldest];self.recentForeign[oldest]=nil
+        if self.last==old.record then self.last=nil end
+        if not(self.group and self.group.members[oldest]) then self:DropTemporary(oldest) end
+    end
+    self.recentForeign[r.guid]={record=r,expires=r.captureExpires,scope=r.captureScope}
+end
+function I:ClearRecentForeign()
+    local entries=self.recentForeign;self.recentForeign=nil
+    for id,entry in pairs(entries or {}) do
+        if not(self.group and self.group.members[id]) then
+            if self.last==entry.record then self.last=nil end
+            self:DropTemporary(id)
+        end
+    end
+end
+function I:SameEquipment(r,unit)
+    if not r or guid(unit)~=r.guid then return false end
+    for slot=1,18 do if slot~=4 then
+        local link=GetInventoryItemLink(unit,slot)
+        local payload=link and link:match("item:([%d:%-]+)")
+        if (payload and "item:"..payload or nil)~=r.equipment[slot] then return false end
+        if not link and GetInventoryItemTexture and GetInventoryItemTexture(unit,slot) then return false end
+    end end
+    return true
+end
 function I:Decode(id,text)
     if type(text)~="string" or #text>16384 then return end
     local r={guid=id,state="C",equipment={},gems={}}
@@ -67,7 +139,17 @@ function I:Decode(id,text)
         if next(ids) then r.gems[slot]=ids end
     end
     if r.race=="" then r.race=nil end
-    r.gearComplete=true;r.talentsComplete=true
+    r.gearComplete=true;r.talentsComplete=true;r.captureVerified=false
+    local store=self:GuildStore()
+    local proof=store and store[id]==text and ElvUI_InspectDataDB.captureEvidence and ElvUI_InspectDataDB.captureEvidence[id]
+    if type(proof)=="string" then
+        local key,stamp,kind=proof:match("^1\t(%d+)\t(%d+)\t([%w%-]+)$")
+        if key==self:CaptureKey(r) and tonumber(stamp)==r.stamp and
+            (kind=="inspect-gems" or kind=="inspect-inventory" or kind=="native-api" or kind=="self-native") then
+            r.captureVerified=true;r.captureKind=kind
+            r.captureGeneration=(self.captureAccepted or {})[id] or 0
+        end
+    end
     return r
 end
 function I:GuildStore()
@@ -99,6 +181,7 @@ function I:ArchiveInfo()
     if store then for _,values in pairs(ElvUI_InspectDataDB.metrics or {}) do
         for id,text in pairs(values) do bytes=bytes+#id+#text end
     end end
+    if store then for id,text in pairs(ElvUI_InspectDataDB.captureEvidence or {}) do bytes=bytes+#id+#text end end
     return count,bytes
 end
 -- Consumer-owned scalar results, bound to an immutable input snapshot. The
@@ -132,6 +215,7 @@ function I:ComputationFingerprint(r)
     return string.format("%.0f",h)
 end
 function I:ReadMetric(r,state,provider,snapshotKey)
+    if not self:IsCaptureVerified(r) then return end
     if type(provider)~="string" or not provider:match("^[%w_]+$") or #provider>32 then return end
     local store=self:GuildStore();local db=ElvUI_InspectDataDB
     local text=(self.metricTemp and self.metricTemp[provider] or {})[r.guid] or
@@ -198,7 +282,7 @@ function I:ClearMetric(key,provider)
 end
 function I:SetMetric(key,provider,result)
     if type(provider)~="string" or not provider:match("^[%w_]+$") or #provider>32 or type(result)~="table" then return false end
-    local r=self:GetCharacter(key);if not r then return false end
+    local r=self:GetCharacter(key);if not r or not self:IsCaptureVerified(r) then return false end
     local value,version=result.value,result.version
     if type(value)~="number" or value<0 or value>100000000 or value~=math.floor(value) or
         type(version)~="number" or version<1 or version>1000000 or version~=math.floor(version) or
@@ -208,10 +292,10 @@ function I:SetMetric(key,provider,result)
     local text=table.concat({version,result.snapshot,result.signature,value,result.profile,r.stamp,epoch(),result.partial and 1 or 0},"\t")
     local id,unit=self:Resolve(key);local store=self:GuildStore()
     local target
-    if store and ((unit and self:IsGuild(unit)) or (not unit and store[id])) then
+    if not r.transientForeign and store and ((unit and self:IsGuild(unit)) or (not unit and store[id])) then
         local db=ElvUI_InspectDataDB;db.metrics=db.metrics or {};db.metrics[provider]=db.metrics[provider] or {}
         target=db.metrics[provider]
-    elseif (self.group and self.group.members[id]) or (self.last and self.last.guid==id) or (self.player and self.player.guid==id) then
+    elseif (self.group and self.group.members[id]) or (self.last and self.last.guid==id) or (self.player and self.player.guid==id) or self:RecentRecord(id) then
         self.metricTemp=self.metricTemp or {};self.metricTemp[provider]=self.metricTemp[provider] or {}
         target=self.metricTemp[provider]
     else return false end
@@ -227,6 +311,9 @@ function I:SetMetric(key,provider,result)
     return true
 end
 function I:DropTemporary(id)
+    if self:RecentRecord(id) then return end
+    if self.captureDirty then self.captureDirty[id]=nil end
+    if self.captureAccepted then self.captureAccepted[id]=nil end
     if self.professionTemp then self.professionTemp[id]=nil end
     for _,values in pairs(self.metricTemp or {}) do values[id]=nil end
 end
@@ -235,7 +322,15 @@ end
 function I:WatchUnit(owner,unit)
     local id=unit and guid(unit)
     if self.hover and self.hover.owner~=owner and not unit then return end
-    if self.hover and self.hover.owner==owner and self.hover.guid==id then return end
+    if self.hover and self.hover.owner==owner and self.hover.guid==id then
+        local now=clock()
+        if now>=(self.hover.qualityCheckAt or 0) then
+            self.hover.qualityCheckAt=now+1
+            local r=self:GetCharacter(unit)
+            if not r or not self:IsCaptureVerified(r) then self:Wake() end
+        end
+        return
+    end
     local old=self.hover;self.hover=nil
     if old and not (self.group and self.group.members[old.guid]) and not (self.tooltip and self.tooltip.guid==old.guid) and guid(manual())~=old.guid and
         not (self.foreground and self.foreground.guid==old.guid) then
@@ -335,6 +430,8 @@ function I:Read(unit,inspect,reuse)
     local r={guid=id,name=UnitName and UnitName(unit) or unit,class=class,level=UnitLevel(unit),
         faction=UnitFactionGroup(unit),activeGroup=active,equipment={},gems={},points={},specIndex=0,
         state="U",stamp=epoch(),ranks=";",gearComplete=true,talentsComplete=true}
+    r.captureVerified=not inspect and me(unit) or false
+    r.captureKind=r.captureVerified and "self-native" or "pending"
     if UnitRace then local _,race=UnitRace(unit);r.race=race end
     local selfRead=not inspect and me(unit)
     local previous=selfRead and self.player
@@ -420,8 +517,17 @@ function I:Read(unit,inspect,reuse)
     return r
 end
 function I:Commit(unit,r)
-    if not r or guid(unit)~=r.guid then return end
+    if not r or guid(unit)~=r.guid or r.captureVerified==false then return end
+    r.captureVerified=true;r.captureKind=r.captureKind or "native-api"
+    r.captureGeneration=(self.captureDirty or {})[r.guid] or 0
+    self.captureAccepted=self.captureAccepted or {};self.captureAccepted[r.guid]=r.captureGeneration
+    if self.request and self.request.guid==r.guid then self.request.committed=true end
     local member=self.group and self.group.members[r.guid]
+    r.captureScope=captureScope()
+    if not me(unit) and not self:IsGuild(unit) then
+        r.transientForeign=true
+        if not member then r.captureExpires=clock()+300;self:RememberForeign(r) end
+    elseif self.recentForeign then self.recentForeign[r.guid]=nil end
     -- Scan-once controls scheduling, not acceptance of a later valid inspect.
     -- Keep the shared group input current after a manual/foreground refresh.
     if member then
@@ -433,9 +539,16 @@ function I:Commit(unit,r)
             not (self.group and self.group.members[self.last.guid]) then self:DropTemporary(self.last.guid) end
         self.last=r
     end
+    -- A foreground alias may outlive its lease while this member remains in
+    -- the group. It must not shadow a later committed group observation.
+    if self.last and self.last.guid==r.guid then self.last=r end
     if not me(unit) and self:IsGuild(unit) then
         local store=self:GuildStore()
-        if store then store[r.guid]=self:Encode(r);self.archiveNameIndex=nil end
+        if store then
+            store[r.guid]=self:Encode(r);self.archiveNameIndex=nil
+            local db=ElvUI_InspectDataDB;db.captureEvidence=db.captureEvidence or {}
+            db.captureEvidence[r.guid]=table.concat({1,self:CaptureKey(r),r.stamp,r.captureKind},"\t")
+        end
     end
     self.wanted[r.guid]=nil
     if self.foreground and self.foreground.guid==r.guid then self.foreground=nil end
@@ -444,26 +557,54 @@ function I:Commit(unit,r)
 end
 function I:ObserveRequest(unit)
     local id=guid(unit);if not id then return end
-    self.request={unit=unit,guid=id,at=clock()};self.lastRequestAt=clock()
+    if self.sending and self.request and self.request.guid==id and self.request.at==clock() then return end
+    local prior=self.request
+    local superseded=prior and prior.guid~=id and prior.replyAt and not prior.committed
+    self.requestSerial=(self.requestSerial or 0)+1
+    self.request={unit=unit,guid=id,at=clock(),token=self.requestSerial,scope=captureScope(),requireInventory=self.preempting==true or superseded and true or false}
+    self.reply=nil;self.lastRequestAt=clock()
     if not self.sending and self.pending and self.pending.guid~=id then self.pending=nil end
     self:Wake()
 end
 function I:Ready(eventGUID)
     local request=self.request;local native=manual();local id=guid(native)
     if id and (not eventGUID or eventGUID==id) and
-        (not request or request.guid==id or clock()-request.at>8) then request={unit=native,guid=id,at=clock()} end
+        (not request or request.guid==id or clock()-request.at>8) then
+        if not request or request.guid~=id or clock()-request.at>8 then self:ObserveRequest(native);request=self.request end
+    end
     if not request or (eventGUID and eventGUID~=request.guid) or guid(request.unit)~=request.guid or clock()-request.at>8 then return end
     if not (self.group and self.group.members[request.guid]) and not self:IsGuild(request.unit) and
         not (self.foreground and self.foreground.guid==request.guid) and
         not (self.hover and self.hover.guid==request.guid) and
         not (self.tooltip and self.tooltip.guid==request.guid) and guid(native)~=request.guid then return end
+    request.replyAt=request.replyAt or clock()
     self.reply=request;self:TryReply();if self.reply then self:Wake() end
 end
 function I:TryReply()
     local reply=self.reply
-    if not reply or clock()-reply.at>8 or guid(reply.unit)~=reply.guid then self.reply=nil;return end
+    if not reply or clock()-reply.at>8 or guid(reply.unit)~=reply.guid or reply.scope~=captureScope()
+        or not self.request or self.request.token~=reply.token then self.reply=nil;return end
     local r=self:Read(reply.unit,true)
-    if r then self.reply=nil;self:Commit(reply.unit,r) end
+    if not r then reply.candidate=nil;return end
+    local input=self:Encode(r):gsub("^[^\t]*\t","",1)
+    local candidate=reply.candidate
+    if not candidate or candidate.input~=input then
+        candidate={input=input,since=clock(),reads=0};reply.candidate=candidate
+    end
+    candidate.reads=candidate.reads+1
+    local gems=false
+    for _,link in pairs(r.equipment) do
+        local a,b,c,d=link:match("^item:[^:]+:[^:]+:([^:]+):([^:]+):([^:]+):([^:]+)")
+        if (tonumber(a) or 0)>0 or (tonumber(b) or 0)>0 or (tonumber(c) or 0)>0 or (tonumber(d) or 0)>0 then gems=true;break end
+    end
+    if not gems then for _,ids in pairs(r.gems) do if next(ids) then gems=true;break end end end
+    -- Readability and a talent reply alone cannot distinguish the visible
+    -- appearance set. Confirm coherent repeated post-reply input, plus gems
+    -- or an inventory witness from this request, in either event order.
+    if candidate.reads<2 or clock()-candidate.since<.75 or clock()-(reply.replyAt or reply.at)<.75
+        or not (reply.inventoryWitness or(gems and not reply.requireInventory)) then return end
+    r.captureVerified=true;r.captureKind=gems and "inspect-gems" or "inspect-inventory"
+    self.reply=nil;self:Commit(reply.unit,r)
 end
 function I:HookInspectFrame()
     if InspectFrame and not InspectFrame.inspectDataHooked then
@@ -479,12 +620,16 @@ function I:HookInspectFrame()
     end
 end
 function I:Resolve(key)
+    self:PruneRecent()
     local id=guid(key);if id then return id,key end
     if self.player and (self.player.guid==key or self.player.name==key) then return self.player.guid,"player" end
     for _,member in pairs(self.group and self.group.members or {}) do
         if member.guid==key or member.name==key then return member.guid,member.unit end
     end
     if self.last and (self.last.guid==key or self.last.name==key) then return self.last.guid end
+    for id,entry in pairs(self.recentForeign or {}) do
+        if self:RecentRecord(id) and (id==key or entry.record.name==key) then return id end
+    end
     local store=self:GuildStore()
     if store and store[key] then return key end
     if not store then return end
@@ -505,6 +650,7 @@ function I:GetCharacter(key)
     if self.last and self.last.guid==id then return self.last,self.last.state end
     local member=self.group and self.group.members[id]
     if member and member.data then return member.data,member.state end
+    local recent=self:RecentRecord(id);if recent then return recent,"C" end
     local store=self:GuildStore();local r=store and self:Decode(id,store[id])
     return r,r and "C" or "M"
 end
@@ -533,7 +679,7 @@ function I:Request(key,foreground,automatic)
     local id,unit=self:Resolve(key);if not id or not unit or me(unit) then return false end
     local member=self.group and self.group.members[id]
     if not foreground and not member and not self:IsGuild(unit) then return false end
-    if member and member.done and not foreground then return true end
+    if member and member.done and self:IsCaptureVerified(member.data) and not foreground then return true end
     if automatic and self.wanted[id] then return true end
     self.wanted[id]={guid=id,unit=unit,at=clock(),automatic=automatic}
     if foreground then self.foreground={guid=id,unit=unit,at=clock()} end
@@ -551,7 +697,7 @@ function I:RefreshGroup()
             if (not self.last or id~=self.last.guid) and (not self.player or id~=self.player.guid) then self:DropTemporary(id) end
         end
         for _,values in pairs(self.metricTemp or {}) do
-            for id in pairs(values) do if (not self.last or id~=self.last.guid) and (not self.player or id~=self.player.guid) then values[id]=nil end end
+            for id in pairs(values) do if (not self.last or id~=self.last.guid) and (not self.player or id~=self.player.guid) and not self:RecentRecord(id) then values[id]=nil end end
         end
     else
         local g={members={},order={},revision=(old and old.revision or 0)+1}
@@ -576,17 +722,15 @@ function I:RefreshGroup()
             if not g.members[id] and (not self.last or self.last.guid~=id) and (not self.player or self.player.guid~=id) then self:DropTemporary(id) end
         end
         for _,values in pairs(self.metricTemp or {}) do for id in pairs(values) do
-            if not g.members[id] and (not self.last or self.last.guid~=id) and (not self.player or self.player.guid~=id) then values[id]=nil end
+            if not g.members[id] and (not self.last or self.last.guid~=id) and (not self.player or self.player.guid~=id) and not self:RecentRecord(id) then values[id]=nil end
         end end
     end
     self:Emit("ROSTER");self:Wake()
 end
 function I:Tick()
     self:TryReply()
-    if self.reply then return end
+    self:PruneRecent()
     local now=clock();local pending=self.pending
-    if pending and now-pending.at<7 then return end
-    if pending then self.pending=nil end
     if now-(self.lastRequestAt or -10)<3 or (InCombatLockdown and InCombatLockdown()) then return end
     for id,w in pairs(self.wanted) do if guid(w.unit)~=id or now-w.at>12 then self.wanted[id]=nil end end
     local native=manual();local front=self.foreground
@@ -599,7 +743,8 @@ function I:Tick()
     local tooltipWaiting=false
     if not candidate and tooltip then
         local r,state=self:GetCharacter(tooltip.unit)
-        tooltipWaiting=not (r and state=="U" and r.specName and epoch()-r.stamp<60)
+        tooltipWaiting=not (r and self:IsCaptureVerified(r) and r.specName and
+            ((state=="U" and epoch()-r.stamp<60) or self:RecentRecord(tooltip.guid)==r))
         if tooltipWaiting and now>=(tooltip.nextTry or 0) then candidate=tooltip end
     end
     local hover=self.hover
@@ -608,9 +753,21 @@ function I:Tick()
     if not candidate and hover then
         local member=self.group and self.group.members[hover.guid]
         local r,state=self:GetCharacter(hover.unit)
-        hoverWaiting=not (member and member.done) and not (r and state=="U" and epoch()-r.stamp<60)
+        hoverWaiting=not (member and member.done and self:IsCaptureVerified(member.data))
+            and not (r and self:IsCaptureVerified(r) and
+                ((state=="U" and epoch()-r.stamp<60) or self:RecentRecord(hover.guid)==r))
         if hoverWaiting and now>=(hover.nextTry or 0) then candidate=hover end
     end
+    local preempt=false
+    if self.reply then
+        -- Only an already answered background request may yield ownership.
+        -- The new owner must receive its own inventory response before commit.
+        if candidate and candidate.guid~=self.reply.guid and self.reply.replyAt and not native then
+            preempt=true;self.reply=nil;self.pending=nil;pending=nil
+        else return end
+    end
+    if pending and now-pending.at<7 then return end
+    if pending then self.pending=nil end
     if not candidate then
         for _,w in pairs(self.wanted) do if now>=(w.nextTry or 0) then candidate=w;break end end
     end
@@ -629,7 +786,9 @@ function I:Tick()
         candidate.nextTry=now+12
         if inspectable(candidate.unit) then
             self.pending={guid=candidate.guid,unit=candidate.unit,at=now}
-            self.sending=true;self:ObserveRequest(candidate.unit);NotifyInspect(candidate.unit);self.sending=nil
+            self.sending=true;self.preempting=preempt
+            self:ObserveRequest(candidate.unit);NotifyInspect(candidate.unit)
+            self.sending=nil;self.preempting=nil
         end
         return
     end
@@ -677,7 +836,31 @@ function I:Initialize()
         if event=="INSPECT_TALENT_READY" then self:Ready(arg);return end
         if event=="ADDON_LOADED" then self:HookInspectFrame();return end
         if event=="UNIT_INVENTORY_CHANGED" then
-            if me(arg) then self:QueueSelfRefresh("gear") end
+            if me(arg) then self:QueueSelfRefresh("gear")
+            else
+                local id=guid(arg);local reply=self.reply;local request=self.request
+                local member=id and self.group and self.group.members[id]
+                local matching=request and request.guid==id and guid(request.unit)==id and
+                    request.scope==captureScope() and clock()-request.at<=8
+                if matching then request.inventoryWitness=true end
+                if id and (member or (self.last and self.last.guid==id) or self:RecentRecord(id) or matching) then
+                    local known=(member and member.data)or(self.last and self.last.guid==id and self.last)or self:RecentRecord(id)
+                    local unchanged=known and self:IsCaptureVerified(known)and self:SameEquipment(known,arg)
+                    if not unchanged then
+                        self.captureDirty=self.captureDirty or {};self.captureDirty[id]=(self.captureDirty[id] or 0)+1
+                        -- A reload must not resurrect the pre-change archive proof.
+                        local db=ElvUI_InspectDataDB
+                        if db and db.captureEvidence then db.captureEvidence[id]=nil end
+                        if member then member.done=false end
+                    end
+                    if reply and reply.guid==id and self.request and self.request.token==reply.token then
+                        self:TryReply();self:Wake()
+                    elseif not unchanged and member and self:AutoCaptureEnabled("group") then
+                        member.done=false;self:Request(arg,false,"group")
+                    end
+                    if not unchanged then self:Emit("GEAR_PENDING",id) end;self:Wake()
+                end
+            end
             return
         end
         if event=="PLAYER_TARGET_CHANGED" or event=="UPDATE_MOUSEOVER_UNIT" then

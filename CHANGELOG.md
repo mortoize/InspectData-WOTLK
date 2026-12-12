@@ -1,3 +1,23 @@
+## 0.4.15-RC3 - 2026-12-12
+
+Fixes native capture confirmation and stale foreground aliases that could expose transmog or incomplete equipment as real gear. Request-bound inventory evidence works before or after talent-ready; repeated replies preserve the stability window. Visible tooltip requests can replace an answered background request after the native throttle, while manual and unanswered requests remain protected. Retains up to 32 confirmed outsider snapshots for a fixed five minutes in RAM only; reads do not extend expiry or persist foreign observations. Unchanged inventory notices keep verified metrics; real gear changes revoke them. Expired visible tooltips wake the queue. RC of the installed 2026-12-12 repairs. Portable Lua 5.1 product and actual-installer integration checks are required; native mouseover/server/FPS/raid/combat/taint acceptance remains pending. No new native performance claim.
+
+## 0.4.15-RC2 (2026-12-12, local candidate)
+
+Expired input under an unchanged visible tooltip wakes the sleeping native queue; bounded quality checks avoid per-render polling work.
+
+## 0.4.15-RC1 (2026-12-12, local candidate)
+
+Request-bound inventory evidence in either event order, visible queue priority and bounded five-minute foreign RAM retention.
+
+## 0.4.14-RC2 (2026-12-12, local candidate)
+
+Revoked recent observations no longer suppress tooltip/hover recovery with automatic group capture disabled.
+
+## 0.4.14-RC1 (2026-12-12, local candidate)
+
+Confirmed native capture evidence, stale foreground alias repair and persistent revocation on inventory change.
+
 ## 0.4.13-RC1 - 2026-12-11
 
 Indexes archived names and reuses validated self-native talent and observation data without extra inspect requests or changes to API3, metric ownership and snapshot freshness. RC release of the previously installed performance candidate PerformanceS21_20261210_1. The user reports a game test without errors. Quantitative native performance and full raid/combat/server acceptance are separate; no blanket FPS or CPU improvement is claimed.

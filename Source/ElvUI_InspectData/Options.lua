@@ -13,6 +13,9 @@ function I:StorageStats()
         end
     end
     count(db.members,"characters");count(db.professions,"professions")
+    for id,text in pairs(db.captureEvidence or {}) do
+        if type(text)=="string" then s.bytes=s.bytes+#tostring(id)+#text end
+    end
     for provider,values in pairs(db.metrics or {}) do
         count(values,"metrics")
         if provider=="GearScore" or provider=="GearLensScore" then
@@ -26,7 +29,8 @@ function I:StorageStats()
 end
 function I:PurgeStorage()
     local db=ElvUI_InspectDataDB
-    if type(db)=="table" then db.members={};db.professions=nil;db.metrics=nil end
+    if type(db)=="table" then db.members={};db.professions=nil;db.metrics=nil;db.captureEvidence=nil end
+    self:ClearRecentForeign()
     self.archiveNameIndex=nil;self.archiveNameStore=nil
     self.professionRevision=(self.professionRevision or 0)+1
     self:Emit("PURGED")

@@ -80,7 +80,16 @@ class ArchiveNameIndexTests(unittest.TestCase):
     def test_non_guild_commit_stays_transient_and_does_not_invalidate_archive(self):
         v=fixture();v.execute('''Save('A','Archived');assert(I:Resolve('Archived')=='A');local walks=Walks
           I.IsGuild=function()return false end;Units.target='B';I:Commit('target',Record('B','Transient'));I.last=nil
-          assert(Watched.B==nil and I:Resolve('Transient')==nil and I:Resolve('Archived')=='A'and Walks==walks)''')
+          assert(Watched.B==nil and I:Resolve('Transient')=='B'and I:Resolve('Archived')=='A'and Walks==walks)
+          GetTime=function()return 300 end
+          assert(I:Resolve('Transient')==nil and I:Resolve('Archived')=='A'and Walks==walks)''')
+
+    def test_explicit_purge_releases_retained_foreign_records_and_temporary_metrics(self):
+        v=fixture();v.execute('''
+          I.IsGuild=function()return false end;Units.target='B';I:Commit('target',Record('B','Transient'));I.last=nil
+          assert(I:GetCharacter('Transient'));I.metricTemp={GearScore={B='temporary'}}
+          I:PurgeStorage();assert(not I:GetCharacter('Transient')and not I.metricTemp.GearScore.B)
+        ''')
 
     def test_purge_clears_index_before_callbacks_and_releases_old_members(self):
         v=fixture();v.execute('''Save('A','Old');assert(I:Resolve('Old')=='A');local weak=setmetatable({Watched},{__mode='v'})

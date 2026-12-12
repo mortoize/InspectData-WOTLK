@@ -1,6 +1,6 @@
 # ElvUI_InspectData — Magyar
 
-> A `0.4.13-RC1` verzió dokumentációja (RC előzetes kiadás).
+> A `0.4.15-RC3` verzió dokumentációja (RC előzetes kiadás).
 
 - [Telepítés és frissítés](installation.md)
 - [Cél és első használat](start.md)

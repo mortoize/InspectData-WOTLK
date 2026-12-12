@@ -230,3 +230,7 @@
 !Development/test_self_native_build.py
 
 !Development/test_observation_bundle.py
+
+!Development/test_capture_evidence.py
+
+!Development/test_tooltip_recovery.py

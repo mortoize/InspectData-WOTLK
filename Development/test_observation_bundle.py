@@ -12,7 +12,9 @@ def prepared(archive=False):
       assert(I:SetMetric('player','GearLensScore',{version=6,value=4900,profile='MM',signature='fixture-gls',snapshot=fp}))
       Events={}
     """)
-    if archive:run(v,'I:GuildStore().G=I:Encode(I.player);I.archiveNameIndex=nil;I.player=nil;I.last=nil;I.group=nil')
+    if archive:run(v,'''I:GuildStore().G=I:Encode(I.player)
+      ElvUI_InspectDataDB.captureEvidence={G=table.concat({1,I:CaptureKey(I.player),I.player.stamp,'self-native'},'\t')}
+      I.archiveNameIndex=nil;I.player=nil;I.last=nil;I.group=nil''')
     run(v,"""
       Reads={character=0,decode=0,fingerprint=0,metric=0}
       for method,counter in pairs({GetCharacter='character',Decode='decode',Fingerprint='fingerprint',GetMetric='metric'})do

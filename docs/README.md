@@ -1,6 +1,6 @@
 # ElvUI_InspectData
 
-> Documentation for version `0.4.13-RC1` (RC prerelease).
+> Documentation for version `0.4.15-RC3` (RC prerelease).
 
 ## Support development
 

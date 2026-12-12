@@ -94,7 +94,10 @@ class SelfNativeBuildTests(unittest.TestCase):
     def test_foreign_archive_and_purge_do_not_persist_or_remove_current_self_build(self):
         v=fixture();run(v,"""
           local selfBuild=assert(I.player.selfNativeBuild)
-          local foreign=assert(I:Read('target',true));I:Commit('target',foreign);I.last=nil
+          local foreign=assert(I:Read('target',true))
+          -- This test isolates optional-build serialization after acceptance;
+          -- request/confirmation behavior is exercised by test_capture_evidence.
+          foreign.captureVerified=true;I:Commit('target',foreign);I.last=nil
           local archived,state=I:GetCharacter('F');assert(state=='C'and archived.selfNativeBuild==nil)
           I:PurgeStorage();assert(I.player.selfNativeBuild==selfBuild)
           I.last=nil;assert(I:GetCharacter('F')==nil and I:GetCharacter('player')==I.player)
