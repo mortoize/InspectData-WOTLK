@@ -234,3 +234,7 @@
 !Development/test_capture_evidence.py
 
 !Development/test_tooltip_recovery.py
+
+# Mandatory shared Lua 5.1/LuaJIT compatibility checks.
+!/Development/lua_compat.py
+!/Development/test_lua_compat.py

@@ -51,3 +51,5 @@ Request-bound inventory evidence in either event order, visible queue priority a
 
 `python -X utf8 -B Development/test_tooltip_recovery.py`
 
+
+Required compiler compatibility: the exact installer payload and inline XML scripts are checked by both pinned Lupa Lua 5.1 and LuaJIT 2.1 backends. Missing backends fail validation. Every LuaJIT function has a separate GC/numeric constant budget of 32768. Run `python -B -m unittest discover -s Development -p test_lua_compat.py` for the focused publisher regression. Native acceptance on both game clients remains separate.
