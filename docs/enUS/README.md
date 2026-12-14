@@ -1,6 +1,6 @@
 # ElvUI_InspectData — English
 
-> Documentation for version `0.4.15-RC3` (RC prerelease).
+> Documentation for version `0.4.15-RC4` (RC prerelease).
 
 - [Installation and updates](installation.md)
 - [Purpose and first use](start.md)

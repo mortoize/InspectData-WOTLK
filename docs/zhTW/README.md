@@ -1,6 +1,6 @@
 # ElvUI_InspectData — 繁體中文
 
-> 版本 `0.4.15-RC3` 文件（RC 預先發行版本）。
+> 版本 `0.4.15-RC4` 文件（RC 預先發行版本）。
 
 - [安裝和更新](installation.md)
 - [目的和首次使用](start.md)
