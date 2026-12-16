@@ -129,3 +129,9 @@ Earlier release history remains in the original documentation under `Source/`.
 ## 0.4.7-beta4 — 2026-11-30
 
 Collection audit repairs and install-only runtime packaging. Data ownership and prior archives preserved; see the collection repair report for exact behavior and verification.
+
+## 0.4.16-RC1 development candidate
+
+Bounded encoded-content fingerprint memo; Encode always executes, input mutations and custom encoders remain visible; no stale native observation promotion.
+
+`python -X utf8 -B Development/test_luajit_runtime.py` checks actual runtime code against frozen previous behavior in real Lua5.1/LuaJIT, including optional module absence. `LUAJIT_KERNEL_ARCHIVE` selects actual installer bytes. Full publication CI remains required; no native WoW/FPS acceptance claimed.

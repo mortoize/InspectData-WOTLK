@@ -50,11 +50,22 @@ function I:Encode(record)
 end
 -- Evidence binds the original packed observation, not profession reports or a
 -- read time. Legacy packed rows remain available as unverified history.
+-- Hash only immutable encoded bytes. Encode is still called every time;
+-- no record identity, freshness, GUID/spec or public callback is memoized.
+local captureHashes,captureKeys,captureNext={},{},1
 function I:CaptureKey(record)
     local h=1;local text=self:Encode(record)
+    local small=type(text)=="string"and #text<=8192
+    if small and captureHashes[text]then return captureHashes[text]end
     for i=1,#text do h=(h*131+text:byte(i))%2147483647 end
-    return string.format("%.0f",h)
+    local value=string.format("%.0f",h)
+    if small then
+        local old=captureKeys[captureNext];if old then captureHashes[old]=nil end
+        captureKeys[captureNext]=text;captureHashes[text]=value;captureNext=captureNext%32+1
+    end
+    return value
 end
+
 function I:IsCaptureVerified(record)
     if type(record)~="table" or record.captureVerified==false then return false end
     if record.captureScope and record.captureScope~=captureScope() then return false end

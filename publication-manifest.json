@@ -21,6 +21,8 @@
     "Development/integration_contracts.py",
     "Development/lazy_localization.py",
     "Development/localization.py",
+    "Development/lua_compat.py",
+    "Development/luajit_reference/Core.lua",
     "Development/publication.py",
     "Development/publish_release.py",
     "Development/regression.py",
@@ -32,6 +34,8 @@
     "Development/test_display_labels.py",
     "Development/test_lazy_documentation.py",
     "Development/test_localization.py",
+    "Development/test_lua_compat.py",
+    "Development/test_luajit_runtime.py",
     "Development/test_observation_bundle.py",
     "Development/test_publication.py",
     "Development/test_release_integration_gate.py",
@@ -205,8 +209,6 @@
     "docs/zhTW/trouble.md",
     "publication-manifest.json",
     "release-manifest.json",
-    "requirements-ci.txt",
-    "Development/lua_compat.py",
-    "Development/test_lua_compat.py"
+    "requirements-ci.txt"
   ]
 }
