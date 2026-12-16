@@ -72,5 +72,5 @@ local plugin=LibStub and LibStub("LibElvUIPlugin-1.0",true)
 if plugin then plugin:RegisterPlugin("ElvUI_InspectData",function() I:InsertOptions() end) end
 local events=CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
-events:SetScript("OnEvent",function(_,_,name) if name=="ElvUI_OptionsUI" then I:InsertOptions() end end)
-if IsAddOnLoaded and IsAddOnLoaded("ElvUI_OptionsUI") then I:InsertOptions() end
+events:SetScript("OnEvent",function(_,_,name) if name=="ElvUI_Options" then I:InsertOptions() end end)
+if IsAddOnLoaded and IsAddOnLoaded("ElvUI_Options") then I:InsertOptions() end

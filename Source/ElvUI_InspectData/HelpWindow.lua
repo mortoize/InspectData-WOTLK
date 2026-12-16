@@ -1,3 +1,8 @@
+-- Select only at the native constructor boundary; base retains its semantic kind.
+local function MortoizeNativeWidget(gui,kind)
+ if gui and gui.GetWidgetVersion and gui:GetWidgetVersion(kind..'-ElvUI')then return kind..'-ElvUI'end
+ return kind
+end
 local E=ElvUI and ElvUI[1]
 local A=E and E.InspectData
 if not E or not A then return end
@@ -22,7 +27,7 @@ function A:ConfigInputControl()
     local kind=prefix.."Input"
     if not g:GetWidgetVersion(kind) then
         g:RegisterWidgetType(kind,function()
-            local w=g:Create("EditBox");w.type=kind
+            local w=g:Create(MortoizeNativeWidget(g,"EditBox"));w.type=kind
             local edit=w.editbox
             local acquire,release,disable=w.OnAcquire,w.OnRelease,w.SetDisabled
             local state={}
@@ -160,7 +165,7 @@ function A:OpenElvUIHelp()
         return false
     end
     local dialog=E.Libs and E.Libs.AceConfigDialog
-    if not (dialog and dialog.OpenFrames and dialog.OpenFrames.ElvUI) and E.ToggleOptionsUI then E:ToggleOptionsUI() end
+    if not (dialog and dialog.OpenFrames and dialog.OpenFrames.ElvUI) and E.MortoizeOpenOptions then E:MortoizeOpenOptions() end
     self:InsertOptions();dialog=E.Libs and E.Libs.AceConfigDialog
     if dialog and dialog.SelectGroup then dialog:SelectGroup("ElvUI",rootKey,"offlineHelp",self.HelpTopic());return true end
     return false
