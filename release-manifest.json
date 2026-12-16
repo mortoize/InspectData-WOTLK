@@ -1,7 +1,7 @@
 {
   "addon": "ElvUI_InspectData",
   "repository": "mortoize/InspectData-WOTLK",
-  "version": "0.4.16-RC1",
+  "version": "0.4.16-RC2",
   "previous_version": "0.4.15-RC4",
   "roots": [
     "ElvUI_InspectData",
@@ -286,7 +286,7 @@
   ],
   "ci_dependencies": [],
   "dependency_addons": [],
-  "release_notes": "Bounded encoded-content fingerprint memo; Encode always executes, input mutations and custom encoders remain visible; no stale native observation promotion. Both Lua5.1 and LuaJIT supported; candidate native acceptance pending.",
+  "release_notes": "Bounded encoded-content fingerprint memo; Encode always executes, input mutations and custom encoders remain visible; no stale native observation promotion. Both Lua5.1 and LuaJIT supported; User accepted normal operation; no quantified FPS/full classical-client acceptance claimed. Installer links and accepted-state documentation refreshed.",
   "previous_local_candidate": "0.4.15-RC2",
   "integration": {
     "required": true,
