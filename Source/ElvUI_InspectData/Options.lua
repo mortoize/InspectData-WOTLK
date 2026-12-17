@@ -67,6 +67,8 @@ function I:InsertOptions()
     root.args.storage=I.ConfigSection(function() return I.Translate("Saved guild data","Mentett guildadatok") end,1,values)
     I.LocalizeOptions(E.Options.args.inspectData)
     I:DecorateConfiguration(E.Options.args.inspectData)
+    root.args.capture.inline=false
+    root.args.storage.inline=false
 end
 local plugin=LibStub and LibStub("LibElvUIPlugin-1.0",true)
 if plugin then plugin:RegisterPlugin("ElvUI_InspectData",function() I:InsertOptions() end) end

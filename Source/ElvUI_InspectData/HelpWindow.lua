@@ -1,3 +1,12 @@
+-- Route only this addon's ElvUI pages through the optional owned adapter.
+local function MortoizeSelectGroup(dialog, app, ...)
+ local engine = ElvUI and ElvUI[1]
+ if app == 'ElvUI' and engine and engine.Mortoize and type(engine.Mortoize.SelectOptionsPath) == 'function' and type(engine.MortoizeOpenOptions) == 'function' then
+  return engine:MortoizeOpenOptions({...})
+ end
+ return dialog:SelectGroup(app, ...)
+end
+-- End owned options route adapter.
 -- Select only at the native constructor boundary; base retains its semantic kind.
 local function MortoizeNativeWidget(gui,kind)
  if gui and gui.GetWidgetVersion and gui:GetWidgetVersion(kind..'-ElvUI')then return kind..'-ElvUI'end
@@ -152,7 +161,7 @@ local function selectHelp(id)
     state.topic=id or state.topic
     local dialog=E.Libs and E.Libs.AceConfigDialog
     if dialog and dialog.OpenFrames and dialog.OpenFrames.ElvUI then
-        dialog:SelectGroup("ElvUI",rootKey,"offlineHelp",A.HelpTopic())
+        MortoizeSelectGroup(dialog, "ElvUI",rootKey,"offlineHelp",A.HelpTopic())
     end
 end
 function A:OpenElvUIHelp()
@@ -167,7 +176,7 @@ function A:OpenElvUIHelp()
     local dialog=E.Libs and E.Libs.AceConfigDialog
     if not (dialog and dialog.OpenFrames and dialog.OpenFrames.ElvUI) and E.MortoizeOpenOptions then E:MortoizeOpenOptions() end
     self:InsertOptions();dialog=E.Libs and E.Libs.AceConfigDialog
-    if dialog and dialog.SelectGroup then dialog:SelectGroup("ElvUI",rootKey,"offlineHelp",self.HelpTopic());return true end
+    if dialog and dialog.SelectGroup then MortoizeSelectGroup(dialog, "ElvUI",rootKey,"offlineHelp",self.HelpTopic());return true end
     return false
 end
 function A.OpenHelp(topic)
